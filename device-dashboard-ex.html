@@ -654,6 +654,12 @@
         <div class="right-panel">
             <div class="panel-header">
                 <h5>🖥️ 设备监控中···<br><small style="color: #94a3b8;"><a href="backend-console.html" target="_blank" style="color: #94a3b8; text-decoration: none; cursor: pointer;">实时监控所有设备状态</a></small></h5>
+
+                <!-- <button id="exportReportBtn" class="btn btn-sm" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 6px 16px; border-radius: 6px; font-size: 13px; margin-top: 8px; box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4); transition: all 0.3s ease;" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 6px 16px rgba(102, 126, 234, 0.6)';" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 12px rgba(102, 126, 234, 0.4)';" onclick="exportAnnualReport()">
+                    📊 导出年度报表
+                </button> -->
+
+                
                 <div id="pixelContainer"></div>
                 <!-- <div class="mt-2"> -->
                     <!-- <span id="lastUpdate" class="small" style="color: #60a5fa;"></span> -->
@@ -1932,6 +1938,131 @@
         async function refreshData() {
             await initializePage();
         }
+
+        // 📊 导出年度报表功能
+        async function exportAnnualReport() {
+            try {
+                // 显示加载提示
+                const btn = document.getElementById('exportReportBtn');
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '⏳ 生成中...';
+                btn.disabled = true;
+                
+                // 调用后端API导出报表
+                const response = await fetch(`${API_BASE_URL}/experiment/export_annual_report`);
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || '导出失败');
+                }
+                
+                // 获取文件名（从响应头中获取，如果没有则使用默认名称）
+                const contentDisposition = response.headers.get('Content-Disposition');
+                let filename = `实验数据年度报表_${new Date().getFullYear()}年.xlsx`;
+                if (contentDisposition) {
+                    const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                    if (filenameMatch && filenameMatch[1]) {
+                        filename = filenameMatch[1].replace(/['"]/g, '');
+                    }
+                }
+                
+                // 下载文件
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+                
+                // 恢复按钮状态
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                
+                // 显示成功提示
+                showNotification('✅ 年度报表已成功导出！', 'success');
+                
+            } catch (error) {
+                console.error('导出年度报表失败:', error);
+                
+                // 恢复按钮状态
+                const btn = document.getElementById('exportReportBtn');
+                btn.innerHTML = '📊 导出年度报表';
+                btn.disabled = false;
+                
+                // 显示错误提示
+                showNotification(`❌ 导出失败: ${error.message}`, 'error');
+            }
+        }
+
+        // 📢 显示通知消息
+        function showNotification(message, type = 'info') {
+            // 创建通知元素
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 16px 24px;
+                border-radius: 8px;
+                color: white;
+                font-size: 14px;
+                font-weight: 500;
+                box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+                z-index: 10000;
+                animation: slideIn 0.3s ease-out;
+                max-width: 400px;
+                backdrop-filter: blur(10px);
+            `;
+            
+            // 根据类型设置背景色
+            if (type === 'success') {
+                notification.style.background = 'linear-gradient(135deg, #10b981 0%, #059669 100%)';
+            } else if (type === 'error') {
+                notification.style.background = 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)';
+            } else {
+                notification.style.background = 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)';
+            }
+            
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            // 3秒后自动移除
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease-in';
+                setTimeout(() => {
+                    document.body.removeChild(notification);
+                }, 300);
+            }, 3000);
+        }
+
+        // 添加CSS动画
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideIn {
+                from {
+                    transform: translateX(100%);
+                    opacity: 0;
+                }
+                to {
+                    transform: translateX(0);
+                    opacity: 1;
+                }
+            }
+            @keyframes slideOut {
+                from {
+                    transform: translateX(0);
+                    opacity: 1;
+                }
+                to {
+                    transform: translateX(100%);
+                    opacity: 0;
+                }
+            }
+        `;
+        document.head.appendChild(style);
 
         // 渲染设备卡片
         function renderDeviceCards(devices, experiments) {

@@ -110,19 +110,13 @@
         "unit": "设备运行时记录的时间：分"
       }
     ],
-    "plan_end_time": "2025-10-28T16:38:00",
-    "model": "A-003",
-    "department": "生产中心",
+    "plan_end_time": "",
+    "model": "",
+    "department": "",
     "interval": 3600,
-    "_recordId": "108",
-    "start_time": "2025-10-28T10:06:48",
-    "_running": false,
-    "_experimentStatus": "实验已结束 (100.0%) (记录ID: 108) (持续: 6时 31分 43秒)",
-    "end_time": "2025-10-28T16:38:31",
-    "duration_seconds": 23503,
-    "remarks": "",
-    "experiment_project": "高低温实验",
-    "detail_interval": 100
+    "experiment_project": "",
+    "detail_interval": 100,
+    "remarks": ""
   },
   "CFQ-A02": {
     "device_code": "CFQ-A02",
@@ -235,19 +229,18 @@
         "unit": "设备运行时记录的时间：分"
       }
     ],
-    "plan_end_time": "2025-11-19T12:05:00",
-    "model": "删除测试-机型",
-    "department": "信息部",
+    "plan_end_time": "",
+    "model": "",
+    "department": "",
     "interval": 3700,
     "detail_interval": 110,
     "remarks": "",
-    "start_time": "2025-11-13T08:30:06",
+    "start_time": "",
     "end_time": null,
     "_running": true,
-    "_recordId": "114",
-    "_experimentStatus": "实验进行中 (记录ID: 114)",
-    "duration_seconds": 130,
-    "experiment_project": "冷热冲击实验"
+    "_recordId": "",
+    "_experimentStatus": "",
+    "experiment_project": ""
   },
   "CFQ-A03": {
     "device_code": "CFQ-A03",
@@ -360,19 +353,13 @@
         "unit": "设备运行时记录的时间：分"
       }
     ],
-    "plan_end_time": "2025-11-14T12:05:00",
-    "model": "删除测试-机型",
-    "department": "删除测试-部门",
-    "_recordId": "117",
-    "start_time": "2025-11-14T08:05:22",
-    "_running": false,
-    "remarks": "",
-    "end_time": "2025-11-14T15:08:48",
-    "_experimentStatus": "实验已结束 (100.0%) (记录ID: 117) (持续: 7时 3分 26秒)",
+    "plan_end_time": "",
+    "model": "",
+    "department": "",
     "interval": 3800,
-    "duration_seconds": 25406,
-    "experiment_project": "A1",
-    "detail_interval": 120
+    "experiment_project": "",
+    "detail_interval": 120,
+    "remarks": ""
   },
   "GWS-B01": {
     "device_code": "GWS-B01",
@@ -511,19 +498,13 @@
         "unit": "Monitors program end mode of the current remote program."
       }
     ],
-    "remarks": "",
-    "start_time": "2025-10-28T10:03:49",
-    "plan_end_time": "2025-10-28T12:48:00",
-    "end_time": "2025-10-28T10:03:54",
-    "model": "A-003",
-    "department": "生产中心",
-    "_running": false,
-    "_recordId": "105",
-    "_experimentStatus": "实验已结束 (0.1%) (记录ID: 105) (持续: 5秒) 【手动结束】",
+    "plan_end_time": "",
+    "model": "",
+    "department": "",
     "interval": 3900,
-    "duration_seconds": 5,
-    "experiment_project": "冷热冲击实验",
-    "detail_interval": 10
+    "experiment_project": "",
+    "detail_interval": 10,
+    "remarks": ""
   },
   "GWS-B02": {
     "device_code": "GWS-B02",
@@ -662,19 +643,13 @@
         "unit": "Monitors program end mode of the current remote program. 监控当前远程程序结束模式"
       }
     ],
-    "remarks": "",
     "interval": 4100,
-    "plan_end_time": "2025-10-28T20:39:00",
-    "model": "CC",
-    "department": "AAAAA",
-    "_recordId": "106",
-    "start_time": "2025-10-28T10:04:06",
-    "_running": false,
-    "_experimentStatus": "实验已结束 (100.0%) (记录ID: 106) (持续: 10时 35分 25秒)",
-    "end_time": "2025-10-28T20:39:31",
-    "duration_seconds": 38125,
-    "experiment_project": "高低温实验",
-    "detail_interval": 140
+    "plan_end_time": "",
+    "model": "",
+    "department": "",
+    "experiment_project": "",
+    "detail_interval": 140,
+    "remarks": ""
   },
   "GWS-B03": {
     "device_code": "GWS-B03",
@@ -956,16 +931,15 @@
     ],
     "remarks": "",
     "interval": 4300,
-    "start_time": "2025-10-29T09:54:33",
-    "plan_end_time": "2025-10-30T10:16:00",
-    "end_time": "2025-10-30T17:15:55",
-    "model": "A-003",
-    "experiment_project": "实验项目",
-    "department": "生产中心",
+    "start_time": "",
+    "plan_end_time": "",
+    "end_time": "",
+    "model": "",
+    "experiment_project": "",
+    "department": "",
     "_running": false,
-    "_recordId": "112",
-    "duration_seconds": 112882,
-    "_experimentStatus": "实验已结束 (100.0%) (记录ID: 112) (持续: 1天 7时 21分 22秒)",
+    "_recordId": "",
+    "_experimentStatus": "",
     "detail_interval": 160
   },
   "GWS-B05": {
