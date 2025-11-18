@@ -239,3 +239,127 @@ COMMIT;
 -- - 删除触发器：DROP TRIGGER TRG_LAB_EXPERIMENT_RECORDS;
 -- - 删除存储过程：DROP PROCEDURE UPDATE_EXPERIMENT_REMARKS;
 -- ========================================
+
+-- ========================================
+-- 第八部分：创建应用专用账号（只读写权限）
+-- ========================================
+
+-- 注意：以下语句需要使用 SYSDBA 或具有创建用户权限的管理员账号执行
+-- 如果当前用户无权限，请切换到管理员账号执行
+
+-- 1. 创建应用专用账号
+-- 用户名: lab_app_user
+-- 密码: LabApp@2025 (生产环境请修改为更复杂的密码)
+CREATE USER lab_app_user IDENTIFIED BY "LabApp@2025"
+    DEFAULT TABLESPACE USERS
+    TEMPORARY TABLESPACE TEMP
+    QUOTA UNLIMITED ON USERS;
+
+-- 2. 授予基本连接权限
+GRANT CREATE SESSION TO lab_app_user;
+
+-- 3. 授予对 LAB_EXPERIMENT_RECORDS 表的增删改查权限
+GRANT SELECT, INSERT, UPDATE, DELETE ON test1.LAB_EXPERIMENT_RECORDS TO lab_app_user;
+
+-- 4. 授予序列使用权限（用于插入新记录时获取主键ID）
+GRANT SELECT ON test1.SEQ_LAB_EXPERIMENT_RECORDS TO lab_app_user;
+
+-- 5. 授予存储过程执行权限
+GRANT EXECUTE ON test1.UPDATE_EXPERIMENT_REMARKS TO lab_app_user;
+
+-- 6. （可选）创建同义词，简化应用代码中的表名引用
+-- 这样应用可以直接使用 LAB_EXPERIMENT_RECORDS 而不是 test1.LAB_EXPERIMENT_RECORDS
+CREATE OR REPLACE SYNONYM lab_app_user.LAB_EXPERIMENT_RECORDS 
+    FOR test1.LAB_EXPERIMENT_RECORDS;
+
+CREATE OR REPLACE SYNONYM lab_app_user.SEQ_LAB_EXPERIMENT_RECORDS 
+    FOR test1.SEQ_LAB_EXPERIMENT_RECORDS;
+
+CREATE OR REPLACE SYNONYM lab_app_user.UPDATE_EXPERIMENT_REMARKS 
+    FOR test1.UPDATE_EXPERIMENT_REMARKS;
+
+-- 7. 验证权限授予成功
+SELECT '========================================' AS 提示 FROM DUAL
+UNION ALL
+SELECT '应用专用账号创建完成！' FROM DUAL
+UNION ALL
+SELECT '用户名: lab_app_user' FROM DUAL
+UNION ALL
+SELECT '密码: LabApp@2025 (请修改)' FROM DUAL
+UNION ALL
+SELECT '权限: SELECT, INSERT, UPDATE, DELETE' FROM DUAL
+UNION ALL
+SELECT '可访问对象: LAB_EXPERIMENT_RECORDS表, 序列, 存储过程' FROM DUAL
+UNION ALL
+SELECT '========================================' FROM DUAL;
+
+-- 8. 查看授予的权限
+SELECT PRIVILEGE, TABLE_NAME 
+FROM DBA_TAB_PRIVS 
+WHERE GRANTEE = 'LAB_APP_USER'
+ORDER BY TABLE_NAME, PRIVILEGE;
+
+-- ========================================
+-- 应用账号使用说明
+-- ========================================
+-- 
+-- 连接字符串示例：
+-- 
+-- Python (cx_Oracle):
+-- connection = cx_Oracle.connect(
+--     user='lab_app_user',
+--     password='LabApp@2025',
+--     dsn=cx_Oracle.makedsn('192.168.88.5', 1521, service_name='orcl')
+-- )
+-- 
+-- SQL*Plus:
+-- sqlplus lab_app_user/LabApp@2025@192.168.88.5:1521/orcl
+-- 
+-- JDBC URL:
+-- jdbc:oracle:thin:@192.168.88.5:1521:orcl
+-- 
+-- ========================================
+-- 权限范围说明
+-- ========================================
+-- 
+-- lab_app_user 账号拥有的权限：
+-- ✅ 可以执行: SELECT (查询数据)
+-- ✅ 可以执行: INSERT (插入新记录)
+-- ✅ 可以执行: UPDATE (更新现有记录)
+-- ✅ 可以执行: DELETE (删除记录)
+-- ✅ 可以执行: 存储过程 UPDATE_EXPERIMENT_REMARKS
+-- ✅ 可以使用: 序列生成主键ID
+-- 
+-- lab_app_user 账号没有的权限：
+-- ❌ 不能: 修改表结构 (ALTER TABLE)
+-- ❌ 不能: 删除表 (DROP TABLE)
+-- ❌ 不能: 创建新表
+-- ❌ 不能: 授予权限给其他用户
+-- ❌ 不能: 访问其他用户的表
+-- 
+-- ========================================
+-- 密码管理建议
+-- ========================================
+-- 
+-- 1. 生产环境密码修改：
+--    ALTER USER lab_app_user IDENTIFIED BY "新密码";
+-- 
+-- 2. 设置密码过期策略（可选）：
+--    ALTER PROFILE DEFAULT LIMIT PASSWORD_LIFE_TIME 90;
+-- 
+-- 3. 锁定/解锁账号：
+--    ALTER USER lab_app_user ACCOUNT LOCK;    -- 锁定
+--    ALTER USER lab_app_user ACCOUNT UNLOCK;  -- 解锁
+-- 
+-- 4. 查看账号状态：
+--    SELECT USERNAME, ACCOUNT_STATUS, LOCK_DATE, EXPIRY_DATE 
+--    FROM DBA_USERS 
+--    WHERE USERNAME = 'LAB_APP_USER';
+-- 
+-- ========================================
+-- 删除账号（如需重建）
+-- ========================================
+-- 
+-- DROP USER lab_app_user CASCADE;
+-- 
+-- ========================================
