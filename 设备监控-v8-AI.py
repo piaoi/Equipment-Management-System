@@ -31,11 +31,11 @@ devices_lock = threading.Lock()
 
 # Oracle数据库配置
 DB_CONFIG = {
-    'host': '192.168.88.5',
+    'host': '192.168.88.12',
     'port': 1521,
     'service_name': 'orcl',  # 根据实际情况调整
-    'user': 'test1',
-    'password': 'test1'
+    'user': 'lab_app_user',
+    'password': 'LabApp@2025'
 }
 
 # 默认示例配置
