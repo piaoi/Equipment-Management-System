@@ -1,0 +1,1475 @@
+{
+  "CFQ-A01": {
+    "device_code": "CFQ-A01",
+    "protocol": "modbus-1",
+    "ip": "10.98.96.224",
+    "port": 8000,
+    "commands": [
+      {
+        "name": "读取当前温度",
+        "hex": "00 00 00 00 00 06 01 03 1F 37 00 01",
+        "unit": "℃"
+      },
+      {
+        "name": "读取当前湿度",
+        "hex": "00 00 00 00 00 06 01 03 1F 38 00 01",
+        "unit": "%RH"
+      },
+      {
+        "name": "实验温度设定",
+        "hex": "00 00 00 00 00 06 01 04 1F 58 00 01",
+        "unit": "-200.0~300.0℃"
+      },
+      {
+        "name": "实验湿度设定",
+        "hex": "00 00 00 00 00 06 01 04 1F 59 00 01",
+        "unit": "0.0-100.0%RH"
+      },
+      {
+        "name": "湿球基准",
+        "hex": "00 00 00 00 00 06 01 04 1F 39 00 01"
+      },
+      {
+        "name": "运行状态",
+        "hex": "00 00 00 00 00 06 01 04 1F 36 00 01",
+        "unit": "0：停止\n1：运行"
+      },
+      {
+        "name": "PID编号",
+        "hex": "00 00 00 00 00 06 01 04 1F 5B 00 01",
+        "unit": "当前运行的PID (1~9)"
+      },
+      {
+        "name": "故障总指示",
+        "hex": "00 00 00 00 00 06 01 03 1F 77 00 01",
+        "unit": "1：有故障；0：无故障"
+      },
+      {
+        "name": "照明开关",
+        "hex": "00 00 00 00 00 06 01 03 1F 4A 00 01",
+        "unit": "0：关闭\n1：打开"
+      },
+      {
+        "name": "段次/",
+        "hex": "00 00 00 00 00 06 01 04 1F 62 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "/段次",
+        "hex": "00 00 00 00 00 06 01 04 21 72 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "段次循环/",
+        "hex": "00 00 00 00 00 06 01 04 1F 70 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "/段次循环",
+        "hex": "00 00 00 00 00 06 01 04 1F 6F 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "组循环/",
+        "hex": "00 00 00 00 00 06 01 04 1F 70 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "/组循环",
+        "hex": "00 00 00 00 00 06 01 04 1F 6F 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "/段次时间(时)",
+        "hex": "00 00 00 00 00 06 01 04 1F 63 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "/段次时间(分)",
+        "hex": "00 00 00 00 00 06 01 04 1F 64 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "段次时间(时)/",
+        "hex": "00 00 00 00 00 06 01 04 1F 65 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "段次时间(分)/",
+        "hex": "00 00 00 00 00 06 01 04 1F 66 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "运行总时间时",
+        "hex": "00 00 00 00 00 06 01 04 1F 6B 00 01",
+        "unit": "设备运行时记录的时间：小时"
+      },
+      {
+        "name": "运行总时间分",
+        "hex": "00 00 00 00 00 06 01 04 1F 6A 00 01",
+        "unit": "设备运行时记录的时间：分"
+      }
+    ],
+    "plan_end_time": "2025-10-28T16:38:00",
+    "model": "A-003",
+    "department": "生产中心",
+    "interval": 10000,
+    "_recordId": "108",
+    "start_time": "2025-10-28T10:06:48",
+    "_running": false,
+    "_experimentStatus": "实验已结束 (100.0%) (记录ID: 108) (持续: 6时 31分 43秒)",
+    "end_time": "2025-10-28T16:38:31",
+    "duration_seconds": 23503,
+    "remarks": "",
+    "experiment_project": "高低温实验"
+  },
+  "CFQ-A02": {
+    "device_code": "CFQ-A02",
+    "protocol": "modbus-1",
+    "ip": "10.98.96.225",
+    "port": 8000,
+    "commands": [
+      {
+        "name": "读取当前温度",
+        "hex": "00 00 00 00 00 06 01 03 1F 37 00 01",
+        "unit": "℃"
+      },
+      {
+        "name": "读取当前湿度",
+        "hex": "00 00 00 00 00 06 01 03 1F 38 00 01",
+        "unit": "%RH"
+      },
+      {
+        "name": "实验温度设定",
+        "hex": "00 00 00 00 00 06 01 04 1F 58 00 01",
+        "unit": "-200.0~300.0℃"
+      },
+      {
+        "name": "实验湿度设定",
+        "hex": "00 00 00 00 00 06 01 04 1F 59 00 01",
+        "unit": "0.0-100.0%RH"
+      },
+      {
+        "name": "湿球基准",
+        "hex": "00 00 00 00 00 06 01 04 1F 39 00 01"
+      },
+      {
+        "name": "运行状态",
+        "hex": "00 00 00 00 00 06 01 04 1F 36 00 01",
+        "unit": "0：停止\n1：运行"
+      },
+      {
+        "name": "PID编号",
+        "hex": "00 00 00 00 00 06 01 04 1F 5B 00 01",
+        "unit": "当前运行的PID (1~9)"
+      },
+      {
+        "name": "故障总指示",
+        "hex": "00 00 00 00 00 06 01 03 1F 77 00 01",
+        "unit": "1：有故障；0：无故障"
+      },
+      {
+        "name": "照明开关",
+        "hex": "00 00 00 00 00 06 01 03 1F 4A 00 01",
+        "unit": "0：关闭\n1：打开"
+      },
+      {
+        "name": "段次/",
+        "hex": "00 00 00 00 00 06 01 04 1F 62 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "/段次",
+        "hex": "00 00 00 00 00 06 01 04 21 72 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "段次循环/",
+        "hex": "00 00 00 00 00 06 01 04 1F 70 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "/段次循环",
+        "hex": "00 00 00 00 00 06 01 04 1F 6F 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "组循环/",
+        "hex": "00 00 00 00 00 06 01 04 1F 70 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "/组循环",
+        "hex": "00 00 00 00 00 06 01 04 1F 6F 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "/段次时间(时)",
+        "hex": "00 00 00 00 00 06 01 04 1F 63 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "/段次时间(分)",
+        "hex": "00 00 00 00 00 06 01 04 1F 64 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "段次时间(时)/",
+        "hex": "00 00 00 00 00 06 01 04 1F 65 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "段次时间(分)/",
+        "hex": "00 00 00 00 00 06 01 04 1F 66 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "运行总时间时",
+        "hex": "00 00 00 00 00 06 01 04 1F 6B 00 01",
+        "unit": "设备运行时记录的时间：小时"
+      },
+      {
+        "name": "运行总时间分",
+        "hex": "00 00 00 00 00 06 01 04 1F 6A 00 01",
+        "unit": "设备运行时记录的时间：分"
+      }
+    ],
+    "plan_end_time": "2025-11-19T12:05:00",
+    "model": "删除测试-机型",
+    "department": "信息部",
+    "interval": 1000,
+    "detail_interval": 15,
+    "remarks": "",
+    "start_time": "2025-11-13T08:30:06",
+    "end_time": null,
+    "_running": true,
+    "_recordId": "114",
+    "_experimentStatus": "实验进行中 (记录ID: 114)",
+    "duration_seconds": 130,
+    "experiment_project": "冷热冲击实验"
+  },
+  "CFQ-A03": {
+    "device_code": "CFQ-A03",
+    "protocol": "modbus-1",
+    "ip": "10.98.96.226",
+    "port": 8000,
+    "commands": [
+      {
+        "name": "读取当前温度",
+        "hex": "00 00 00 00 00 06 01 03 1F 37 00 01",
+        "unit": "℃"
+      },
+      {
+        "name": "读取当前湿度",
+        "hex": "00 00 00 00 00 06 01 03 1F 38 00 01",
+        "unit": "%RH"
+      },
+      {
+        "name": "实验温度设定",
+        "hex": "00 00 00 00 00 06 01 04 1F 58 00 01",
+        "unit": "-200.0~300.0℃"
+      },
+      {
+        "name": "实验湿度设定",
+        "hex": "00 00 00 00 00 06 01 04 1F 59 00 01",
+        "unit": "0.0-100.0%RH"
+      },
+      {
+        "name": "湿球基准",
+        "hex": "00 00 00 00 00 06 01 04 1F 39 00 01"
+      },
+      {
+        "name": "运行状态",
+        "hex": "00 00 00 00 00 06 01 04 1F 36 00 01",
+        "unit": "0：停止\n1：运行"
+      },
+      {
+        "name": "PID编号",
+        "hex": "00 00 00 00 00 06 01 04 1F 5B 00 01",
+        "unit": "当前运行的PID (1~9)"
+      },
+      {
+        "name": "故障总指示",
+        "hex": "00 00 00 00 00 06 01 03 1F 77 00 01",
+        "unit": "1：有故障；0：无故障"
+      },
+      {
+        "name": "照明开关",
+        "hex": "00 00 00 00 00 06 01 03 1F 4A 00 01",
+        "unit": "0：关闭\n1：打开"
+      },
+      {
+        "name": "段次/",
+        "hex": "00 00 00 00 00 06 01 04 1F 62 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "/段次",
+        "hex": "00 00 00 00 00 06 01 04 21 72 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "段次循环/",
+        "hex": "00 00 00 00 00 06 01 04 1F 70 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "/段次循环",
+        "hex": "00 00 00 00 00 06 01 04 1F 6F 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "组循环/",
+        "hex": "00 00 00 00 00 06 01 04 1F 70 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "/组循环",
+        "hex": "00 00 00 00 00 06 01 04 1F 6F 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "/段次时间(时)",
+        "hex": "00 00 00 00 00 06 01 04 1F 63 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "/段次时间(分)",
+        "hex": "00 00 00 00 00 06 01 04 1F 64 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "段次时间(时)/",
+        "hex": "00 00 00 00 00 06 01 04 1F 65 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "段次时间(分)/",
+        "hex": "00 00 00 00 00 06 01 04 1F 66 00 01",
+        "unit": "程式状态画面"
+      },
+      {
+        "name": "运行总时间时",
+        "hex": "00 00 00 00 00 06 01 04 1F 6B 00 01",
+        "unit": "设备运行时记录的时间：小时"
+      },
+      {
+        "name": "运行总时间分",
+        "hex": "00 00 00 00 00 06 01 04 1F 6A 00 01",
+        "unit": "设备运行时记录的时间：分"
+      }
+    ],
+    "plan_end_time": "2025-11-14T12:05:00",
+    "model": "删除测试-机型",
+    "department": "删除测试-部门",
+    "_recordId": "117",
+    "start_time": "2025-11-14T08:05:22",
+    "_running": false,
+    "remarks": "",
+    "end_time": "2025-11-14T15:08:48",
+    "_experimentStatus": "实验已结束 (100.0%) (记录ID: 117) (持续: 7时 3分 26秒)",
+    "interval": 10002,
+    "duration_seconds": 25406,
+    "experiment_project": "A1"
+  },
+  "GWS-B01": {
+    "device_code": "GWS-B01",
+    "protocol": "sten",
+    "ip": "10.98.96.227",
+    "port": 8000,
+    "commands": [
+      {
+        "name": "ROM",
+        "cmd": "ROM?",
+        "unit": "ROM version. "
+      },
+      {
+        "name": "DATE",
+        "cmd": "DATE?",
+        "unit": "the date of the internal calendar."
+      },
+      {
+        "name": "TIME",
+        "cmd": "TIME?",
+        "unit": " the present time of the internal calendar."
+      },
+      {
+        "name": "SRQ",
+        "cmd": "SRQ?",
+        "unit": "Monitors the SRQ setting. "
+      },
+      {
+        "name": "MASK",
+        "cmd": "MASK?",
+        "unit": "SRQ mask setting. "
+      },
+      {
+        "name": "PRGM USE",
+        "cmd": "PRGM USE?",
+        "unit": "Monitors numbers of currently used program pattern. "
+      },
+      {
+        "name": "TIMER USE",
+        "cmd": "TIMER USE?",
+        "unit": "Monitors the No. of currently used timers. "
+      },
+      {
+        "name": "TIMER LIST",
+        "cmd": "TIMER LIST?",
+        "unit": "Monitors timer setup. "
+      },
+      {
+        "name": "TIMER ON",
+        "cmd": "TIMER ON?",
+        "unit": "Monitors the No. of active timers. "
+      },
+      {
+        "name": "ALARM",
+        "cmd": "ALARM?",
+        "unit": "Monitors alarms that have occurred. "
+      },
+      {
+        "name": "KEYPROTECT",
+        "cmd": "KEYPROTECT?",
+        "unit": "Monitors key lock status. "
+      },
+      {
+        "name": "TYPE",
+        "cmd": "TYPE?",
+        "unit": "Monitors chamber information. "
+      },
+      {
+        "name": "MODE",
+        "cmd": "MODE?",
+        "unit": "Monitors chamber operating mode. "
+      },
+      {
+        "name": "MON",
+        "cmd": "MON?",
+        "unit": "Monitors conditions inside the chamber."
+      },
+      {
+        "name": "TEMP",
+        "cmd": "TEMP?",
+        "unit": "Monitors temperature parameters for the constant mode."
+      },
+      {
+        "name": "HUMI",
+        "cmd": "HUMI?",
+        "unit": "Monitors humidity parameters for the constant mode. "
+      },
+      {
+        "name": "DEW TEMP",
+        "cmd": "DEW TEMP?",
+        "unit": "Monitors dew temperature parameters. "
+      },
+      {
+        "name": "SET",
+        "cmd": "SET?",
+        "unit": "Monitors refrigerator capacity control setup."
+      },
+      {
+        "name": "REF",
+        "cmd": "REF?",
+        "unit": "Monitors refrigerator output. "
+      },
+      {
+        "name": "RELAY",
+        "cmd": "RELAY?",
+        "unit": "Monitors constant mode time signal ON/OFF setup. "
+      },
+      {
+        "name": "%",
+        "cmd": "%?",
+        "unit": "Monitors heater output. "
+      },
+      {
+        "name": "PRGM MON",
+        "cmd": "PRGM MON?",
+        "unit": "Monitors run status of the current program."
+      },
+      {
+        "name": "PRGM SET",
+        "cmd": "PRGM SET?",
+        "unit": "Monitors program end mode of the current program."
+      },
+      {
+        "name": "PRGM DATA",
+        "cmd": "PRGM DATA?",
+        "unit": "Monitors setup of the specified program."
+      },
+      {
+        "name": "RUN PRGM MON",
+        "cmd": "RUN PRGM MON?",
+        "unit": "Monitors run status of the current remote program."
+      },
+      {
+        "name": "RUN PRGM",
+        "cmd": "RUN PRGM?",
+        "unit": "Monitors program end mode of the current remote program."
+      }
+    ],
+    "remarks": "",
+    "start_time": "2025-10-28T10:03:49",
+    "plan_end_time": "2025-10-28T12:48:00",
+    "end_time": "2025-10-28T10:03:54",
+    "model": "A-003",
+    "department": "生产中心",
+    "_running": false,
+    "_recordId": "105",
+    "_experimentStatus": "实验已结束 (0.1%) (记录ID: 105) (持续: 5秒) 【手动结束】",
+    "interval": 9998,
+    "duration_seconds": 5,
+    "experiment_project": "冷热冲击实验"
+  },
+  "GWS-B02": {
+    "device_code": "GWS-B02",
+    "protocol": "sten",
+    "ip": "10.98.96.228",
+    "port": 8000,
+    "commands": [
+      {
+        "name": "ROM",
+        "cmd": "ROM?",
+        "unit": "ROM version. ROM版本"
+      },
+      {
+        "name": "DATE",
+        "cmd": "DATE?",
+        "unit": "the date of the internal calendar. 内部日历日期"
+      },
+      {
+        "name": "TIME",
+        "cmd": "TIME?",
+        "unit": " the present time of the internal calendar. 内部日历当前时间"
+      },
+      {
+        "name": "SRQ",
+        "cmd": "SRQ?",
+        "unit": "Monitors the SRQ setting. 监控SRQ设置"
+      },
+      {
+        "name": "MASK",
+        "cmd": "MASK?",
+        "unit": "SRQ mask setting. SRQ掩码设置"
+      },
+      {
+        "name": "PRGM USE",
+        "cmd": "PRGM USE?",
+        "unit": "Monitors numbers of currently used program pattern. 监控当前使用的程序编号"
+      },
+      {
+        "name": "TIMER USE",
+        "cmd": "TIMER USE?",
+        "unit": "Monitors the No. of currently used timers. 监控当前使用的定时器编号"
+      },
+      {
+        "name": "TIMER LIST",
+        "cmd": "TIMER LIST?",
+        "unit": "Monitors timer setup. 监控定时器设置"
+      },
+      {
+        "name": "TIMER ON",
+        "cmd": "TIMER ON?",
+        "unit": "Monitors the No. of active timers. 监控激活的定时器编号"
+      },
+      {
+        "name": "ALARM",
+        "cmd": "ALARM?",
+        "unit": "Monitors alarms that have occurred. 监控已发生的报警"
+      },
+      {
+        "name": "KEYPROTECT",
+        "cmd": "KEYPROTECT?",
+        "unit": "Monitors key lock status. 监控按键锁定状态"
+      },
+      {
+        "name": "TYPE",
+        "cmd": "TYPE?",
+        "unit": "Monitors chamber information. 监控箱体信息"
+      },
+      {
+        "name": "MODE",
+        "cmd": "MODE?",
+        "unit": "Monitors chamber operating mode. 监控箱体运行模式"
+      },
+      {
+        "name": "MON",
+        "cmd": "MON?",
+        "unit": "Monitors conditions inside the chamber. 监控箱体内部状态"
+      },
+      {
+        "name": "TEMP",
+        "cmd": "TEMP?",
+        "unit": "Monitors temperature parameters for the constant mode. 监控恒温模式的温度参数"
+      },
+      {
+        "name": "HUMI",
+        "cmd": "HUMI?",
+        "unit": "Monitors humidity parameters for the constant mode. 监控恒温模式的湿度参数"
+      },
+      {
+        "name": "DEW TEMP",
+        "cmd": "DEW TEMP?",
+        "unit": "Monitors dew temperature parameters. 监控露点温度参数"
+      },
+      {
+        "name": "SET",
+        "cmd": "SET?",
+        "unit": "Monitors refrigerator capacity control setup. 监控制冷能力控制设置"
+      },
+      {
+        "name": "REF",
+        "cmd": "REF?",
+        "unit": "Monitors refrigerator output. 监控制冷输出"
+      },
+      {
+        "name": "RELAY",
+        "cmd": "RELAY?",
+        "unit": "Monitors constant mode time signal ON/OFF setup. 监控恒温模式时间信号开关设置"
+      },
+      {
+        "name": "%",
+        "cmd": "%?",
+        "unit": "Monitors heater output. 监控加热器输出"
+      },
+      {
+        "name": "PRGM MON",
+        "cmd": "PRGM MON?",
+        "unit": "Monitors run status of the current program. 监控当前程序运行状态"
+      },
+      {
+        "name": "PRGM SET",
+        "cmd": "PRGM SET?",
+        "unit": "Monitors program end mode of the current program. 监控当前程序结束模式"
+      },
+      {
+        "name": "PRGM DATA",
+        "cmd": "PRGM DATA?",
+        "unit": "Monitors setup of the specified program. 监控指定程序的设置"
+      },
+      {
+        "name": "RUN PRGM MON",
+        "cmd": "RUN PRGM MON?",
+        "unit": "Monitors run status of the current remote program. 监控当前远程程序运行状态"
+      },
+      {
+        "name": "RUN PRGM",
+        "cmd": "RUN PRGM?",
+        "unit": "Monitors program end mode of the current remote program. 监控当前远程程序结束模式"
+      }
+    ],
+    "remarks": "",
+    "interval": 1000,
+    "plan_end_time": "2025-10-28T20:39:00",
+    "model": "CC",
+    "department": "AAAAA",
+    "_recordId": "106",
+    "start_time": "2025-10-28T10:04:06",
+    "_running": false,
+    "_experimentStatus": "实验已结束 (100.0%) (记录ID: 106) (持续: 10时 35分 25秒)",
+    "end_time": "2025-10-28T20:39:31",
+    "duration_seconds": 38125,
+    "experiment_project": "高低温实验"
+  },
+  "GWS-B03": {
+    "device_code": "GWS-B03",
+    "protocol": "sten",
+    "ip": "10.98.96.229",
+    "port": 8000,
+    "commands": [
+      {
+        "name": "ROM",
+        "cmd": "ROM?",
+        "unit": "ROM version. "
+      },
+      {
+        "name": "DATE",
+        "cmd": "DATE?",
+        "unit": "the date of the internal calendar."
+      },
+      {
+        "name": "TIME",
+        "cmd": "TIME?",
+        "unit": " the present time of the internal calendar."
+      },
+      {
+        "name": "SRQ",
+        "cmd": "SRQ?",
+        "unit": "Monitors the SRQ setting. "
+      },
+      {
+        "name": "MASK",
+        "cmd": "MASK?",
+        "unit": "SRQ mask setting. "
+      },
+      {
+        "name": "PRGM USE",
+        "cmd": "PRGM USE?",
+        "unit": "Monitors numbers of currently used program pattern. "
+      },
+      {
+        "name": "TIMER USE",
+        "cmd": "TIMER USE?",
+        "unit": "Monitors the No. of currently used timers. "
+      },
+      {
+        "name": "TIMER LIST",
+        "cmd": "TIMER LIST?",
+        "unit": "Monitors timer setup. "
+      },
+      {
+        "name": "TIMER ON",
+        "cmd": "TIMER ON?",
+        "unit": "Monitors the No. of active timers. "
+      },
+      {
+        "name": "ALARM",
+        "cmd": "ALARM?",
+        "unit": "Monitors alarms that have occurred. "
+      },
+      {
+        "name": "KEYPROTECT",
+        "cmd": "KEYPROTECT?",
+        "unit": "Monitors key lock status. "
+      },
+      {
+        "name": "TYPE",
+        "cmd": "TYPE?",
+        "unit": "Monitors chamber information. "
+      },
+      {
+        "name": "MODE",
+        "cmd": "MODE?",
+        "unit": "Monitors chamber operating mode. "
+      },
+      {
+        "name": "MON",
+        "cmd": "MON?",
+        "unit": "Monitors conditions inside the chamber."
+      },
+      {
+        "name": "TEMP",
+        "cmd": "TEMP?",
+        "unit": "Monitors temperature parameters for the constant mode."
+      },
+      {
+        "name": "HUMI",
+        "cmd": "HUMI?",
+        "unit": "Monitors humidity parameters for the constant mode. "
+      },
+      {
+        "name": "DEW TEMP",
+        "cmd": "DEW TEMP?",
+        "unit": "Monitors dew temperature parameters. "
+      },
+      {
+        "name": "SET",
+        "cmd": "SET?",
+        "unit": "Monitors refrigerator capacity control setup."
+      },
+      {
+        "name": "REF",
+        "cmd": "REF?",
+        "unit": "Monitors refrigerator output. "
+      },
+      {
+        "name": "RELAY",
+        "cmd": "RELAY?",
+        "unit": "Monitors constant mode time signal ON/OFF setup. "
+      },
+      {
+        "name": "%",
+        "cmd": "%?",
+        "unit": "Monitors heater output. "
+      },
+      {
+        "name": "PRGM MON",
+        "cmd": "PRGM MON?",
+        "unit": "Monitors run status of the current program."
+      },
+      {
+        "name": "PRGM SET",
+        "cmd": "PRGM SET?",
+        "unit": "Monitors program end mode of the current program."
+      },
+      {
+        "name": "PRGM DATA",
+        "cmd": "PRGM DATA?",
+        "unit": "Monitors setup of the specified program."
+      },
+      {
+        "name": "RUN PRGM MON",
+        "cmd": "RUN PRGM MON?",
+        "unit": "Monitors run status of the current remote program."
+      },
+      {
+        "name": "RUN PRGM",
+        "cmd": "RUN PRGM?",
+        "unit": "Monitors program end mode of the current remote program."
+      }
+    ],
+    "remarks": "",
+    "interval": 9997
+  },
+  "GWS-B04": {
+    "device_code": "GWS-B04",
+    "protocol": "sten",
+    "ip": "10.98.96.230",
+    "port": 8000,
+    "commands": [
+      {
+        "name": "ROM",
+        "cmd": "ROM?",
+        "unit": "ROM version. "
+      },
+      {
+        "name": "DATE",
+        "cmd": "DATE?",
+        "unit": "the date of the internal calendar."
+      },
+      {
+        "name": "TIME",
+        "cmd": "TIME?",
+        "unit": " the present time of the internal calendar."
+      },
+      {
+        "name": "SRQ",
+        "cmd": "SRQ?",
+        "unit": "Monitors the SRQ setting. "
+      },
+      {
+        "name": "MASK",
+        "cmd": "MASK?",
+        "unit": "SRQ mask setting. "
+      },
+      {
+        "name": "PRGM USE",
+        "cmd": "PRGM USE?",
+        "unit": "Monitors numbers of currently used program pattern. "
+      },
+      {
+        "name": "TIMER USE",
+        "cmd": "TIMER USE?",
+        "unit": "Monitors the No. of currently used timers. "
+      },
+      {
+        "name": "TIMER LIST",
+        "cmd": "TIMER LIST?",
+        "unit": "Monitors timer setup. "
+      },
+      {
+        "name": "TIMER ON",
+        "cmd": "TIMER ON?",
+        "unit": "Monitors the No. of active timers. "
+      },
+      {
+        "name": "ALARM",
+        "cmd": "ALARM?",
+        "unit": "Monitors alarms that have occurred. "
+      },
+      {
+        "name": "KEYPROTECT",
+        "cmd": "KEYPROTECT?",
+        "unit": "Monitors key lock status. "
+      },
+      {
+        "name": "TYPE",
+        "cmd": "TYPE?",
+        "unit": "Monitors chamber information. "
+      },
+      {
+        "name": "MODE",
+        "cmd": "MODE?",
+        "unit": "Monitors chamber operating mode. "
+      },
+      {
+        "name": "MON",
+        "cmd": "MON?",
+        "unit": "Monitors conditions inside the chamber."
+      },
+      {
+        "name": "TEMP",
+        "cmd": "TEMP?",
+        "unit": "Monitors temperature parameters for the constant mode."
+      },
+      {
+        "name": "HUMI",
+        "cmd": "HUMI?",
+        "unit": "Monitors humidity parameters for the constant mode. "
+      },
+      {
+        "name": "DEW TEMP",
+        "cmd": "DEW TEMP?",
+        "unit": "Monitors dew temperature parameters. "
+      },
+      {
+        "name": "SET",
+        "cmd": "SET?",
+        "unit": "Monitors refrigerator capacity control setup."
+      },
+      {
+        "name": "REF",
+        "cmd": "REF?",
+        "unit": "Monitors refrigerator output. "
+      },
+      {
+        "name": "RELAY",
+        "cmd": "RELAY?",
+        "unit": "Monitors constant mode time signal ON/OFF setup. "
+      },
+      {
+        "name": "%",
+        "cmd": "%?",
+        "unit": "Monitors heater output. "
+      },
+      {
+        "name": "PRGM MON",
+        "cmd": "PRGM MON?",
+        "unit": "Monitors run status of the current program."
+      },
+      {
+        "name": "PRGM SET",
+        "cmd": "PRGM SET?",
+        "unit": "Monitors program end mode of the current program."
+      },
+      {
+        "name": "PRGM DATA",
+        "cmd": "PRGM DATA?",
+        "unit": "Monitors setup of the specified program."
+      },
+      {
+        "name": "RUN PRGM MON",
+        "cmd": "RUN PRGM MON?",
+        "unit": "Monitors run status of the current remote program."
+      },
+      {
+        "name": "RUN PRGM",
+        "cmd": "RUN PRGM?",
+        "unit": "Monitors program end mode of the current remote program."
+      }
+    ],
+    "remarks": "",
+    "interval": 9996,
+    "start_time": "2025-10-29T09:54:33",
+    "plan_end_time": "2025-10-30T10:16:00",
+    "end_time": "2025-10-30T17:15:55",
+    "model": "A-003",
+    "experiment_project": "实验项目",
+    "department": "生产中心",
+    "_running": false,
+    "_recordId": "112",
+    "duration_seconds": 112882,
+    "_experimentStatus": "实验已结束 (100.0%) (记录ID: 112) (持续: 1天 7时 21分 22秒)"
+  },
+  "GWS-B05": {
+    "device_code": "GWS-B05",
+    "protocol": "sten",
+    "ip": "10.98.96.231",
+    "port": 8000,
+    "commands": [
+      {
+        "name": "ROM",
+        "cmd": "ROM?",
+        "unit": "ROM version. "
+      },
+      {
+        "name": "DATE",
+        "cmd": "DATE?",
+        "unit": "the date of the internal calendar."
+      },
+      {
+        "name": "TIME",
+        "cmd": "TIME?",
+        "unit": " the present time of the internal calendar."
+      },
+      {
+        "name": "SRQ",
+        "cmd": "SRQ?",
+        "unit": "Monitors the SRQ setting. "
+      },
+      {
+        "name": "MASK",
+        "cmd": "MASK?",
+        "unit": "SRQ mask setting. "
+      },
+      {
+        "name": "PRGM USE",
+        "cmd": "PRGM USE?",
+        "unit": "Monitors numbers of currently used program pattern. "
+      },
+      {
+        "name": "TIMER USE",
+        "cmd": "TIMER USE?",
+        "unit": "Monitors the No. of currently used timers. "
+      },
+      {
+        "name": "TIMER LIST",
+        "cmd": "TIMER LIST?",
+        "unit": "Monitors timer setup. "
+      },
+      {
+        "name": "TIMER ON",
+        "cmd": "TIMER ON?",
+        "unit": "Monitors the No. of active timers. "
+      },
+      {
+        "name": "ALARM",
+        "cmd": "ALARM?",
+        "unit": "Monitors alarms that have occurred. "
+      },
+      {
+        "name": "KEYPROTECT",
+        "cmd": "KEYPROTECT?",
+        "unit": "Monitors key lock status. "
+      },
+      {
+        "name": "TYPE",
+        "cmd": "TYPE?",
+        "unit": "Monitors chamber information. "
+      },
+      {
+        "name": "MODE",
+        "cmd": "MODE?",
+        "unit": "Monitors chamber operating mode. "
+      },
+      {
+        "name": "MON",
+        "cmd": "MON?",
+        "unit": "Monitors conditions inside the chamber."
+      },
+      {
+        "name": "TEMP",
+        "cmd": "TEMP?",
+        "unit": "Monitors temperature parameters for the constant mode."
+      },
+      {
+        "name": "HUMI",
+        "cmd": "HUMI?",
+        "unit": "Monitors humidity parameters for the constant mode. "
+      },
+      {
+        "name": "DEW TEMP",
+        "cmd": "DEW TEMP?",
+        "unit": "Monitors dew temperature parameters. "
+      },
+      {
+        "name": "SET",
+        "cmd": "SET?",
+        "unit": "Monitors refrigerator capacity control setup."
+      },
+      {
+        "name": "REF",
+        "cmd": "REF?",
+        "unit": "Monitors refrigerator output. "
+      },
+      {
+        "name": "RELAY",
+        "cmd": "RELAY?",
+        "unit": "Monitors constant mode time signal ON/OFF setup. "
+      },
+      {
+        "name": "%",
+        "cmd": "%?",
+        "unit": "Monitors heater output. "
+      },
+      {
+        "name": "PRGM MON",
+        "cmd": "PRGM MON?",
+        "unit": "Monitors run status of the current program."
+      },
+      {
+        "name": "PRGM SET",
+        "cmd": "PRGM SET?",
+        "unit": "Monitors program end mode of the current program."
+      },
+      {
+        "name": "PRGM DATA",
+        "cmd": "PRGM DATA?",
+        "unit": "Monitors setup of the specified program."
+      },
+      {
+        "name": "RUN PRGM MON",
+        "cmd": "RUN PRGM MON?",
+        "unit": "Monitors run status of the current remote program."
+      },
+      {
+        "name": "RUN PRGM",
+        "cmd": "RUN PRGM?",
+        "unit": "Monitors program end mode of the current remote program."
+      }
+    ],
+    "remarks": "",
+    "interval": 9995
+  },
+  "HUANSY-C01": {
+    "device_code": "HUANSY-C01",
+    "protocol": "modbus-3",
+    "ip": "10.98.96.232",
+    "port": 8000,
+    "commands": [
+      {
+        "name": "运行程式号",
+        "hex": "00 00 00 00 00 06 01 03 00 09 00 01",
+        "unit": ""
+      },
+      {
+        "name": "运行模式",
+        "hex": "00 00 00 00 00 06 01 03 00 0A 00 01",
+        "unit": "0:程式 1:定值"
+      },
+      {
+        "name": "运行状态",
+        "hex": "00 00 00 00 00 06 01 03 00 0B 00 01",
+        "unit": "0:停止 1：运行 2：暂停"
+      },
+      {
+        "name": "温度测试值",
+        "hex": "00 00 00 00 00 06 01 03 00 0C 00 01",
+        "unit": "两位小数点，-300表示传感器断开或超过范围"
+      },
+      {
+        "name": "温度设定值",
+        "hex": "00 00 00 00 00 06 01 03 00 0D 00 01",
+        "unit": "两位小数点"
+      },
+      {
+        "name": "温度出力",
+        "hex": "00 00 00 00 00 06 01 03 00 0E 00 01",
+        "unit": "一位小数点"
+      },
+      {
+        "name": "湿球温度测试值",
+        "hex": "00 00 00 00 00 06 01 03 00 0F 00 01",
+        "unit": "两位小数点，-300表示传感器断开或超过范围"
+      },
+      {
+        "name": "湿球温度设定值",
+        "hex": "00 00 00 00 00 06 01 03 00 10 00 01",
+        "unit": "两位小数点"
+      },
+      {
+        "name": "湿度测试值",
+        "hex": "00 00 00 00 00 06 01 03 00 11 00 01",
+        "unit": "一位小数点，-300表示传感器断开或超过范围"
+      },
+      {
+        "name": "湿度设定值",
+        "hex": "00 00 00 00 00 06 01 03 00 12 00 01",
+        "unit": "一位小数点"
+      },
+      {
+        "name": "湿度出力",
+        "hex": "00 00 00 00 00 06 01 03 00 13 00 01",
+        "unit": "一位小数点"
+      },
+      {
+        "name": "运行PID组",
+        "hex": "00 00 00 00 00 06 01 03 00 1A 00 01",
+        "unit": ""
+      },
+      {
+        "name": "运行时间（小时）",
+        "hex": "00 00 00 00 00 06 01 03 00 22 00 01",
+        "unit": ""
+      },
+      {
+        "name": "运行时间（分钟）",
+        "hex": "00 00 00 00 00 06 01 03 00 23 00 01",
+        "unit": ""
+      },
+      {
+        "name": "程式运行段号",
+        "hex": "00 00 00 00 00 06 01 03 00 25 00 01",
+        "unit": ""
+      },
+      {
+        "name": "温湿度/单温标志",
+        "hex": "00 00 00 00 00 06 01 03 00 26 00 01",
+        "unit": "0：温湿度 1：单温度"
+      },
+      {
+        "name": "使用授权标志",
+        "hex": "00 00 00 00 00 06 01 03 00 27 00 01",
+        "unit": "0：正常使用 1：使用限制"
+      },
+      {
+        "name": "定值温度设定值",
+        "hex": "00 00 00 00 00 06 01 03 00 64 00 01",
+        "unit": "两位小数点"
+      },
+      {
+        "name": "定值湿度设定值",
+        "hex": "00 00 00 00 00 06 01 03 00 65 00 01",
+        "unit": "一位小数点"
+      },
+      {
+        "name": "设定运行程式号",
+        "hex": "00 00 00 00 00 06  01 03 00 66 00 01",
+        "unit": "1-120"
+      },
+      {
+        "name": "设定运行状态",
+        "hex": "00 00 00 00 00 06  01 03 00 69 00 01",
+        "unit": "0:停止 1:运行（重新运行） 2:暂停 3:继续运行"
+      },
+      {
+        "name": "运行时间：小时",
+        "hex": "00 00 00 00 00 06  01 03 00 6A 00 01",
+        "unit": "0:停止 1:运行（重新运行） 2:暂停 3:继续运行"
+      },
+      {
+        "name": "运行时间：分钟",
+        "hex": "00 00 00 00 00 06  01 03 00 6B 00 01",
+        "unit": "0:停止 1:运行（重新运行） 2:暂停 3:继续运行"
+      },
+      {
+        "name": "温度箭头",
+        "hex": "00 00 00 00 00 06  01 03 00 6D 00 01",
+        "unit": "1:上升 2:保持 3:下降 4:无效"
+      },
+      {
+        "name": "湿度箭头",
+        "hex": "00 00 00 00 00 06  01 03 00 6E 00 01",
+        "unit": "1:上升 2:保持 3:下降 4:无效"
+      },
+      {
+        "name": "T-AT",
+        "hex": "00 00 00 00 00 06  01 03 00 71 00 01",
+        "unit": "0：不在温度整定状态 1:在温度整定状态"
+      },
+      {
+        "name": "H-AT",
+        "hex": "00 00 00 00 00 06  01 03 00 72 00 01",
+        "unit": "0：不在湿度整定状态 1:在湿度整定状态"
+      }
+    ],
+    "remarks": "",
+    "interval": 9994
+  },
+  "HALTTECH-D01": {
+    "device_code": "HALTTECH-D01",
+    "protocol": "modbus-2",
+    "ip": "10.98.96.233",
+    "port": 502,
+    "commands": [
+      {
+        "name": "设备报警状态",
+        "hex": "00 00 00 00 00 06 01 03 04 C9 00 01",
+        "unit": "0：正常 / 1：设备报警"
+      },
+      {
+        "name": "设备停机报警",
+        "hex": "00 00 00 00 00 06 01 03 04 C9 00 01",
+        "unit": "0：正常 / 1：停机报警"
+      },
+      {
+        "name": "照明灯开关",
+        "hex": "00 00 00 00 00 06 01 03 04 C9 00 01",
+        "unit": "0：关 / 1：开"
+      },
+      {
+        "name": "湿度显示开关",
+        "hex": "00 00 00 00 00 06 01 03 04 77 00 01",
+        "unit": "0：关 / 1：开"
+      },
+      {
+        "name": "段运行时间",
+        "hex": "00 00 00 00 00 06 01 03 04 FB 00 02",
+        "unit": "秒"
+      },
+      {
+        "name": "总运行时间",
+        "hex": "00 00 00 00 00 06 01 03 04 FD 00 02",
+        "unit": "秒"
+      },
+      {
+        "name": "温度给定",
+        "hex": "00 00 00 00 00 06 01 03 07 82 00 02",
+        "unit": "℃"
+      },
+      {
+        "name": "湿度给定",
+        "hex": "00 00 00 00 00 06 01 03 07 84 00 02",
+        "unit": "%RH"
+      },
+      {
+        "name": "振动给定",
+        "hex": "00 00 00 00 00 06 01 03 07 86 00 02",
+        "unit": ""
+      },
+      {
+        "name": "气压给定",
+        "hex": "00 00 00 00 00 06 01 03 07 88 00 02",
+        "unit": "kPa"
+      },
+      {
+        "name": "读取当前温度",
+        "hex": "00 00 00 00 00 06 01 03 05 5E 00 02",
+        "unit": "℃"
+      },
+      {
+        "name": "读取当前湿度",
+        "hex": "00 00 00 00 00 06 01 03 05 60 00 02",
+        "unit": "%RH"
+      },
+      {
+        "name": "振动读取",
+        "hex": "00 00 00 00 00 06 01 03 05 62 00 02",
+        "unit": ""
+      },
+      {
+        "name": "气压读取",
+        "hex": "00 00 00 00 00 06 01 03 05 64 00 02",
+        "unit": "kPa"
+      },
+      {
+        "name": "运行状态设置",
+        "hex": "00 00 00 00 00 06 01 03 04 CB 00 01",
+        "unit": "0：停止 / 1：运行 / 2：程序暂停"
+      },
+      {
+        "name": "运行状态读取",
+        "hex": "00 00 00 00 00 06 01 03 04 DC 00 01",
+        "unit": "0：停止 / 1：运行 / 2：程序暂停"
+      },
+      {
+        "name": "试验类型",
+        "hex": "00 00 00 00 00 06 01 03 04 CC 00 01",
+        "unit": "0：恒定温度试验 / 10：高低温试验 / 1：恒定湿热试验 / 11：交变湿热试验 / 2：恒定气压试验 / 12：温度气压综合试验 / 14：温度湿度气压综合试验 / 5：恒定温度湿度气压试验"
+      },
+      {
+        "name": "恒定速率",
+        "hex": "00 00 00 00 00 06 01 03 04 A8 00 01",
+        "unit": ""
+      },
+      {
+        "name": "程序号",
+        "hex": "00 00 00 00 00 06 01 03 04 DD 00 01",
+        "unit": "范围0～90"
+      },
+      {
+        "name": "外循环计数",
+        "hex": "00 00 00 00 00 06 01 03 04 D3 00 01",
+        "unit": ""
+      },
+      {
+        "name": "外循环次数",
+        "hex": "00 00 00 00 00 06 01 03 04 DA 00 01",
+        "unit": ""
+      },
+      {
+        "name": "内循环计数",
+        "hex": "00 00 00 00 00 06 01 03 04 D6 00 01",
+        "unit": ""
+      },
+      {
+        "name": "内循环次数",
+        "hex": "00 00 00 00 00 06 01 03 04 D9 00 01",
+        "unit": ""
+      },
+      {
+        "name": "程序段号",
+        "hex": "00 00 00 00 00 06 01 03 04 D5 00 01",
+        "unit": ""
+      },
+      {
+        "name": "程序段数",
+        "hex": "00 00 00 00 00 06 01 03 04 D6 00 01",
+        "unit": ""
+      },
+      {
+        "name": "控制温度给定值",
+        "hex": "00 00 00 00 00 06 01 03 05 6A 00 02",
+        "unit": "℃"
+      },
+      {
+        "name": "控制湿度给定值",
+        "hex": "00 00 00 00 00 06 01 03 05 6C 00 02",
+        "unit": "%RH"
+      },
+      {
+        "name": "控制气压给定值",
+        "hex": "00 00 00 00 00 06 01 03 05 70 00 02",
+        "unit": "kPa"
+      },
+      {
+        "name": "恒定试验运行时间控制",
+        "hex": "00 00 00 00 00 06 01 03 00 CE 00 01",
+        "unit": "0：关 / 1：开"
+      },
+      {
+        "name": "恒定试验运行时间设置",
+        "hex": "00 00 00 00 00 06 01 03 05 13 00 02",
+        "unit": "秒"
+      },
+      {
+        "name": "系统时间年",
+        "hex": "00 00 00 00 00 06 01 03 04 CD 00 01",
+        "unit": "年"
+      },
+      {
+        "name": "系统时间月",
+        "hex": "00 00 00 00 00 06 01 03 04 CE 00 01",
+        "unit": "月"
+      },
+      {
+        "name": "系统时间日",
+        "hex": "00 00 00 00 00 06 01 03 04 CF 00 01",
+        "unit": "日"
+      },
+      {
+        "name": "系统时间时",
+        "hex": "00 00 00 00 00 06 01 03 04 D0 00 01",
+        "unit": "时"
+      },
+      {
+        "name": "系统时间分",
+        "hex": "00 00 00 00 00 06 01 03 04 D1 00 01",
+        "unit": "分"
+      },
+      {
+        "name": "系统时间秒",
+        "hex": "00 00 00 00 00 06 01 03 04 D2 00 01",
+        "unit": "秒"
+      },
+      {
+        "name": "控制温度报警上限",
+        "hex": "00 00 00 00 00 06 01 03 04 97 00 02",
+        "unit": "℃"
+      },
+      {
+        "name": "控制温度报警下限",
+        "hex": "00 00 00 00 00 06 01 03 04 99 00 02",
+        "unit": "℃"
+      },
+      {
+        "name": "控制温度预警上限",
+        "hex": "00 00 00 00 00 06 01 03 04 9B 00 02",
+        "unit": "℃"
+      },
+      {
+        "name": "控制温度预警下限",
+        "hex": "00 00 00 00 00 06 01 03 04 9D 00 02",
+        "unit": "℃"
+      }
+    ],
+    "remarks": "",
+    "interval": 1000
+  },
+  "CHINASTI-E01": {
+    "device_code": "CHINASTI-E01",
+    "protocol": "MQTT",
+    "ip": "10.98.96.236",
+    "port": 1883,
+    "commands": [
+      {
+        "name": "仅测试",
+        "hex": "00 00 00 00 00 06 01 03 1F 37 00 01",
+        "unit": "℃"
+      }
+    ],
+    "remarks": "",
+    "interval": 9993
+  }
+}

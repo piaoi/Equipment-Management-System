@@ -1,0 +1,2692 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>设备监控平台</title>
+    <link href="./bootstrap.min.css" rel="stylesheet">
+    <script src="./config.js"></script>
+    <style>
+        body {
+            background: #0a0e27;
+            background-image: 
+                radial-gradient(at 20% 30%, rgba(26, 115, 232, 0.15) 0px, transparent 50%),
+                radial-gradient(at 80% 70%, rgba(147, 51, 234, 0.15) 0px, transparent 50%),
+                radial-gradient(at 40% 90%, rgba(14, 165, 233, 0.1) 0px, transparent 50%);
+            font-family: 'Microsoft YaHei', 'Segoe UI', Arial, sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            color: #e0e7ff;
+        }
+        
+        /* 添加网格背景效果 */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(99, 102, 241, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(99, 102, 241, 0.05) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        .main-layout {
+            display: flex;
+            height: 100vh;
+            position: relative;
+            z-index: 1;
+            gap: 0;
+        }
+        
+        /* 左侧图表区域 - 1/3宽度 */
+        .left-panel {
+            width: 25%;
+            background: rgba(15, 23, 42, 0.5);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(99, 102, 241, 0.2);
+            padding: 1rem;
+            overflow-y: auto;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        
+        /* 中间图表区域 - 1/3宽度，无滚动条，自适应高度 */
+        .center-content {
+            width: 45%;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: rgba(15, 23, 42, 0.5);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(99, 102, 241, 0.2);
+            padding: 1rem;
+            flex-shrink: 0;
+            gap: 1rem;
+        }
+        
+        /* 右侧设备卡片区域 - 1/3宽度 */
+        .right-panel {
+            width: 30%;
+            background: rgba(15, 23, 42, 0.5);
+            backdrop-filter: blur(20px);
+            padding: 1rem;
+            overflow-y: auto;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        
+
+        
+        /* 统计卡片样式 */
+        .stat-card {
+            background: rgba(30, 41, 59, 0.3);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-radius: 12px;
+            padding: 1rem;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .stat-card:hover {
+            border-color: rgba(99, 102, 241, 0.5);
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.2);
+            transform: translateY(-2px);
+        }
+        
+        .stat-card h6 {
+            color: #60a5fa;
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .chart-placeholder {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: rgba(148, 163, 184, 0.6);
+            font-size: 0.9rem;
+            border: 2px dashed rgba(99, 102, 241, 0.2);
+            border-radius: 8px;
+            margin-top: 0.5rem;
+            min-height: 200px;
+        }
+        
+        /* 中间区域数字卡片 */
+        .number-card {
+            background: transparent;
+            border: none;
+            padding: 0.3rem 1.5rem;
+            text-align: left;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 1.5rem;
+            margin-left: 2rem;
+        }
+        
+        .number-card h6 {
+            color: #60a5fa;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin: 0;
+            white-space: nowrap;
+        }
+        
+        .number-card .big-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #60a5fa 0%, #a78bfa 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin: 0;
+            line-height: 1;
+        }
+        
+        .device-card {
+            background: rgba(30, 41, 59, 0.8);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+        
+        /* 卡片发光效果 */
+        .device-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border-radius: 16px;
+            padding: 1px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.5), rgba(168, 85, 247, 0.5));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            mask-composite: exclude;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .device-card:hover::before {
+            opacity: 1;
+        }
+        
+        .device-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 20px 60px rgba(99, 102, 241, 0.4);
+            border-color: rgba(99, 102, 241, 0.6);
+        }
+        
+        .card-header {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            padding: 0.65rem 1rem;
+            font-weight: 600;
+            font-size: 0.95rem;
+            position: relative;
+            overflow: hidden;
+            letter-spacing: 0.3px;
+        }
+        
+        /* 卡片头部动画光效 - 排除离线状态 */
+        .card-header:not(.offline)::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transform: rotate(45deg);
+            animation: shimmer 3s infinite;
+        }
+        
+        /* 运行中状态的快速动画 */
+        .card-header:not(.offline):not(.maintenance):not(.completed):not(.manual-ended)::after {
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+            animation: shimmer 1s infinite;
+            
+        }
+        
+        @keyframes shimmer {
+            0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+        }
+        
+        .card-header.offline {
+            background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+        }
+        
+        .card-header.maintenance {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        }
+        
+        .card-header.completed {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+        }
+        
+        .card-header.manual-ended {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        }
+        
+        /* .status-indicator {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.9);
+            box-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
+            animation: pulse-glow 2s infinite;
+        } */
+        
+        @keyframes pulse-glow {
+            0%, 100% { 
+                opacity: 1; 
+                box-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+            }
+            50% { 
+                opacity: 0.6; 
+                box-shadow: 0 0 20px rgba(255, 255, 255, 1);
+            }
+        }
+        
+        .progress-container {
+            padding: 0.75rem 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            background: rgba(15, 23, 42, 0.3);
+        }
+        
+        .progress {
+            height: 6px;
+            border-radius: 3px;
+            overflow: hidden;
+            background: rgba(15, 23, 42, 0.6);
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3);
+        }
+        
+        .progress-bar {
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            background: linear-gradient(90deg, #60a5fa 0%, #a78bfa 100%);
+            box-shadow: 0 0 10px rgba(96, 165, 250, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        /* 进度条动画光效 */
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            animation: progress-shimmer 2s infinite;
+        }
+        
+        @keyframes progress-shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 0.2rem 0;
+            font-size: 0.8rem;
+            line-height: 1.3;
+        }
+        
+        .countdown-text {
+            color: #60a5fa;
+            font-weight: 600;
+            font-size: 0.75rem;
+            text-shadow: 0 0 8px rgba(96, 165, 250, 0.5);
+        }
+        
+        .info-label {
+            color: #94a3b8;
+            font-weight: 500;
+            font-size: 0.8rem;
+        }
+        
+        .info-value {
+            color: #e0e7ff;
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+        
+        .refresh-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            color: white;
+            border: none;
+            box-shadow: 0 8px 32px rgba(99, 102, 241, 0.5);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .refresh-btn:hover {
+            transform: scale(1.15) rotate(180deg);
+            box-shadow: 0 12px 48px rgba(99, 102, 241, 0.8);
+        }
+        
+        .refresh-btn:active {
+            transform: scale(1.05);
+        }
+        
+        /* 模态框样式增强 - 支持原生显示 */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1055;
+            width: 100%;
+            height: 100%;
+            overflow-x: hidden;
+            overflow-y: auto;
+            outline: 0;
+        }
+        
+        .modal.show {
+            display: block !important;
+        }
+        
+        .modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1050;
+            width: 100vw;
+            height: 100vh;
+            background-color: #000;
+        }
+        
+        .modal-backdrop.fade {
+            opacity: 0;
+        }
+        
+        .modal-backdrop.show {
+            opacity: 0.5;
+        }
+        
+        .modal-header {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border-bottom: 2px solid rgba(99, 102, 241, 0.3);
+            color: white;
+        }
+        
+        .modal-content {
+            background: rgba(15, 23, 42, 0.98);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            color: #e0e7ff;
+        }
+        
+        .modal-body {
+            background: rgba(30, 41, 59, 0.5);
+        }
+        
+        .modal-footer {
+            background: rgba(15, 23, 42, 0.8);
+            border-top: 1px solid rgba(99, 102, 241, 0.2);
+        }
+        
+        .data-table {
+            font-size: 0.9rem;
+            color: #e0e7ff;
+        }
+        
+        .data-table th {
+            background: rgba(30, 41, 59, 0.8);
+            font-weight: 600;
+            color: #60a5fa;
+            border-color: rgba(99, 102, 241, 0.2);
+        }
+        
+        .data-table td {
+            border-color: rgba(99, 102, 241, 0.1);
+            color: #2658ff; /* 提高可读性：更亮、更高对比度的文字颜色 */
+        }
+        
+        .data-table tbody tr:hover {
+            background: rgba(99, 102, 241, 0.1);
+        }
+        
+        .loading-spinner {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+        
+        .no-data {
+            text-align: center;
+            padding: 3rem;
+            color: #94a3b8;
+        }
+        
+        /* 美化滚动条 */
+        .device-grid::-webkit-scrollbar,
+        .left-panel::-webkit-scrollbar,
+        .right-panel::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .device-grid::-webkit-scrollbar-track,
+        .left-panel::-webkit-scrollbar-track,
+        .right-panel::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 4px;
+        }
+        
+        .device-grid::-webkit-scrollbar-thumb,
+        .left-panel::-webkit-scrollbar-thumb,
+        .right-panel::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.5);
+            border-radius: 4px;
+            transition: background 0.3s ease;
+        }
+        
+        .device-grid::-webkit-scrollbar-thumb:hover,
+        .left-panel::-webkit-scrollbar-thumb:hover,
+        .right-panel::-webkit-scrollbar-thumb:hover {
+            background: rgba(99, 102, 241, 0.8);
+        }
+        
+        .device-grid {
+            display: grid;
+            gap: 12px;
+            grid-template-columns: repeat(2, 1fr);
+            grid-auto-rows: max-content;
+            align-content: start;
+        }
+        
+        /* 右侧设备区域标题 */
+        .panel-header {
+            background: rgba(30, 41, 59, 0.3);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            backdrop-filter: blur(10px);
+            position: relative;
+            overflow: hidden;
+            min-height: 120px;
+            flex-shrink: 0;
+        }
+        
+        .panel-header h5 {
+            color: #60a5fa;
+            font-size: 1.25rem;
+            font-weight: 800;
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            position: relative;
+            z-index: 2;
+            background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(1px);
+            /* padding: 0.5rem 0.8rem; */
+            border-radius: 8px;
+            display: inline-block;
+        }
+        
+        .panel-header small {
+            position: relative;
+            z-index: 2;
+            /* background: rgba(128, 128, 128, 0.5); */
+            /* backdrop-filter: blur(1px); */
+            padding: 0.3rem 0.6rem;
+            border-radius: 6px;
+            /* display: inline-block; */
+        }
+        
+        /* 像素粒子容器 */
+        #pixelContainer {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+        
+        /* 左侧遮罩渐变 */
+        /* #pixelContainer::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 30%;
+            height: 100%;
+            background: linear-gradient(to right, rgba(30, 41, 59, 0.6), transparent);
+            z-index: 10;
+        } */
+        
+        /* 中间区域大标题样式 */
+        .dashboard-title {
+            text-align: center;
+            font-size: 3rem;
+            font-weight: 800;
+            margin-bottom: 1.5rem;
+            padding: 0;
+            color: #ffffff;
+            letter-spacing: 1px;
+        }
+        
+        /* 霓虹灯文字效果 */
+        .neon-text {
+            color: #fff;
+            font-weight: 1000;
+            font-size: 3rem;
+            position: relative;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            text-align: left;
+            line-height: 0.7em;
+            outline: none;
+            margin: 0;
+            text-shadow: 0 0 10px #03bcf4,
+                         0 0 20px #03bcf4,
+                         0 0 40px #03bcf4,
+                         0 0 80px #03bcf4;
+            -webkit-box-reflect: below 1px linear-gradient(transparent, transparent 30%, rgba(0, 8, 0, 0.3));
+            animation: neon-breathe 10s ease-in-out infinite;
+        }
+        
+        @keyframes neon-breathe {
+            0%, 100% {
+                text-shadow: 0 0 10px #03bcf4,
+                             0 0 20px #03bcf4,
+                             0 0 40px #03bcf4,
+                             0 0 80px #03bcf4;
+                opacity: 0.8;
+            }
+            50% {
+                text-shadow: 0 0 20px #03bcf4,
+                             0 0 40px #03bcf4,
+                             0 0 80px #03bcf4,
+                             0 0 120px #03bcf4,
+                             0 0 160px #03bcf4;
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 主布局 -->
+    <div class="main-layout">
+        <!-- 左侧图表区域 - 1/3 -->
+        <div class="left-panel">
+            <div class="stat-card">
+                <h6>📊 部门实验时长分布</h6>
+                <div class="chart-container" id="deptPieChart" style="width: 100%; height: 100%;"></div>
+            </div>
+            
+            <div class="stat-card">
+                <h6>📊 部门检测费用核算</h6>
+                <div class="chart-container" id="deptFeeChart" style="width: 100%; height: 100%;"></div>
+            </div>
+        </div>
+        
+        <!-- 中间图表区域 - 1/3 -->
+        <div class="center-content">
+            <h1 class="dashboard-title" id="dashboardTitle">TEST-文本</h1>
+            
+            <div class="number-card">
+                <h1 class="neon-text" contenteditable="true">GOSPOWER</h1>
+                <h6 id="yearExperimentLabel">📈 本年实验次数：</h6>
+                <div class="big-number" id="yearExperimentCount">0</div>
+                <!-- <small style="color: #94a3b8;"><span id="currentYear">2025</span>年累计实验</small> -->
+            </div>
+            
+            <div class="stat-card">
+                <h6>📊 每月测试总次数</h6>
+                <div class="chart-container" id="monthlyChart" style="width: 100%; height: 100%;"></div>
+            </div>
+            
+            <div class="stat-card">
+                <h6>📊 实验类型分布</h6>
+                <div class="chart-container" id="projectChart" style="width: 100%; height: 100%;"></div>
+            </div>
+        </div>
+        
+        <!-- 右侧设备卡片区域 - 1/3 -->
+        <div class="right-panel">
+            <div class="panel-header">
+                <h5>🖥️ 设备监控中···<br><small style="color: #94a3b8;">实时监控所有设备状态</small></h5>
+                <div id="pixelContainer"></div>
+                <!-- <div class="mt-2"> -->
+                    <!-- <span id="lastUpdate" class="small" style="color: #60a5fa;"></span> -->
+                <!-- </div> -->
+            </div>
+
+            <div class="loading-spinner" id="loadingSpinner">
+                <div class="spinner-border" style="color: #60a5fa;" role="status">
+                    <span class="visually-hidden">加载中...</span>
+                </div>
+                <p class="mt-2" style="color: #94a3b8;">正在加载设备数据...</p>
+            </div>
+
+            <div class="no-data" id="noData" style="display: none;">
+                <h4>📭 暂无设备数据</h4>
+                <p style="color: #94a3b8;">请检查设备配置或网络连接</p>
+            </div>
+
+            <div class="device-grid" id="deviceContainer">
+                <!-- 设备卡片将在这里动态生成 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 刷新按钮 -->
+    <!-- <button class="refresh-btn" onclick="refreshData()" title="刷新数据">
+        🔄
+    </button> -->
+
+    <!-- 设备详细信息模态框 -->
+    <div class="modal fade" id="deviceDetailModal" tabindex="-1" onclick="if(event.target === this) closeModal()">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalTitle">设备详细信息</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" onclick="closeModal()"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="deviceDetailContent">
+                        <!-- 详细信息将在这里显示 -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" onclick="closeModal()">关闭</button>
+                    <button type="button" class="btn btn-primary" onclick="refreshDeviceDetail()">刷新数据</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="./bootstrap.bundle.min.js"></script>
+    <script src="./echarts.min.js"></script>
+    <script>
+        // ========== 配置参数 ==========
+        const DEPT_PIE_REFRESH_INTERVAL = 30; // 部门饼图刷新间隔（秒）
+        // ========== 配置参数结束 ==========
+        
+        let currentDeviceCode = null;
+        let monthlyChartInstance = null;
+        let projectChartInstance = null;
+        let deptPieChartInstance = null;
+        let deptFeeChartInstance = null;
+        let deviceRefreshTimers = {}; // 存储每个设备的刷新定时器
+        let deviceRefreshIntervals = {}; // 存储每个设备的刷新间隔
+        let deviceDetailIntervals = {}; // 存储每个设备的详细页面刷新间隔
+        let deviceCountdownTimers = {}; // 存储每个设备的倒计时定时器
+        let deviceCountdowns = {}; // 存储每个设备的倒计时秒数
+        let deviceProgressTimers = {}; // 存储每个设备的进度实时更新定时器
+        let deviceExperimentCache = {}; // 缓存设备实验数据用于实时进度计算
+        let modalRefreshTimer = null; // 详细页面刷新定时器
+        
+        // 像素粒子动画变量
+        let pixelCanvas = null;
+        let pixelCtx = null;
+        let pixelWidth = 0;
+        let pixelHeight = 0;
+        let pixels = [];
+        let pixelRequest = null;
+        let pixelLastTime = 0;
+        let pixelTicker = 0;
+        let pixelMaxTicker = 360;
+        let pixelAnimationDirection = 1;
+        let pixelAutoChangeTimer = null;
+        let modalCountdownTimer = null; // 详细页面倒计时定时器
+        let modalCountdown = 0; // 详细页面倒计时秒数
+        let deviceModalInstance = null; // 存储 Modal 实例,避免重复创建
+        let deptPieRefreshTimer = null; // 部门饼图刷新定时器
+        let deptPieCountdown = DEPT_PIE_REFRESH_INTERVAL; // 部门饼图倒计时秒数（使用配置参数）
+        let deptPieCountdownTimer = null; // 部门饼图倒计时定时器
+        let deviceRequestingStatus = {}; // 记录每个设备的请求状态，防止重复请求
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 设置当前年份和标题
+            const currentYear = new Date().getFullYear();
+            const centerName = '检测中心'; // 可修改的中心名称变量
+            document.getElementById('dashboardTitle').textContent = `${currentYear}年度${centerName}数据看板`;
+            document.getElementById('yearExperimentLabel').textContent = `📈 ${currentYear}年实验次数：`;
+            
+            // 检测 Bootstrap 加载状态
+            if (typeof bootstrap === 'undefined') {
+                console.warn('⚠️ Bootstrap JS 未成功加载，将使用原生方式控制模态框');
+            } else {
+                console.log('✅ Bootstrap JS 已成功加载，版本:', bootstrap.Modal ? 'v5+' : '未知');
+            }
+            initializePage();
+            initPixelAnimation();
+        });
+
+        // 初始化页面
+        async function initializePage() {
+            const spinner = document.getElementById('loadingSpinner');
+            const container = document.getElementById('deviceContainer');
+            const noData = document.getElementById('noData');
+            
+            spinner.style.display = 'block';
+            container.innerHTML = '';
+            noData.style.display = 'none';
+
+            try {
+                // 获取设备刷新间隔配置
+                const intervalsResponse = await fetch(`${API_BASE_URL}/devices/refresh_intervals`);
+                if (intervalsResponse.ok) {
+                    const intervalData = await intervalsResponse.json();
+                    deviceRefreshIntervals = intervalData.refresh_intervals || {};
+                    deviceDetailIntervals = intervalData.detail_intervals || {};
+                    console.log('加载刷新间隔配置:', deviceRefreshIntervals);
+                    console.log('加载详细页面间隔配置:', deviceDetailIntervals);
+                }
+
+                // 🎯 优化加载顺序：先加载统计数据，再加载设备状态
+                // 第一步：加载5个统计API（按顺序，避免拥堵）
+                await updateYearExperimentCount();
+                await sleep(200);
+                
+                await loadDeptPieChart();
+                await sleep(200);
+                
+                await loadDeptFeeChart();
+                await sleep(200);
+                
+                await loadMonthlyChart();
+                await sleep(200);
+                
+                await loadProjectChart();
+                await sleep(200);
+                
+                // 第二步：获取实验状态
+                const experimentsResponse = await fetch(`${API_BASE_URL}/experiment/status_all`);
+                if (!experimentsResponse.ok) {
+                    throw new Error('实验状态数据获取失败');
+                }
+                const experimentsData = await experimentsResponse.json();
+                
+                // 🆕 初始化实验数据缓存
+                deviceExperimentCache = experimentsData.experiments || {};
+                
+                await sleep(200);
+                
+                // 🚀 第三步：获取设备列表（仅元数据，不执行命令）
+                const devicesListResponse = await fetch(`${API_BASE_URL}/devices/list`);
+                if (!devicesListResponse.ok) {
+                    throw new Error('设备列表获取失败');
+                }
+                const devicesListData = await devicesListResponse.json();
+                const deviceCodes = devicesListData.device_codes || [];
+
+                if (deviceCodes.length === 0) {
+                    noData.style.display = 'block';
+                    return;
+                }
+
+                // 🆕 先渲染骨架卡片（显示加载中状态）
+                renderSkeletonCards(deviceCodes, experimentsData.experiments || {});
+                
+                // 🆕 设置部门饼图自动刷新
+                setupDeptPieRefresh();
+                
+                // 🚀 逐个加载设备数据（异步并行，但限制并发数）
+                await loadDevicesSequentially(deviceCodes, experimentsData.experiments || {});
+                
+                // 更新最后更新时间
+                // document.getElementById('lastUpdate').textContent = 
+                    // `页面初始化: ${new Date().toLocaleString('zh-CN')}`;
+
+            } catch (error) {
+                console.error('页面初始化失败:', error);
+                noData.innerHTML = `
+                    <h4>❌ 页面初始化失败</h4>
+                    <p>${error.message}</p>
+                    <button class="btn btn-outline-light" onclick="initializePage()">重试</button>
+                `;
+                noData.style.display = 'block';
+            } finally {
+                spinner.style.display = 'none';
+            }
+        }
+
+        // 🆕 渲染骨架卡片(显示加载中状态)
+        function renderSkeletonCards(deviceCodes, experiments) {
+            const container = document.getElementById('deviceContainer');
+            container.className = 'device-grid';
+            container.innerHTML = ''; // 清空容器
+            
+            deviceCodes.forEach(deviceCode => {
+                const experiment = experiments[deviceCode] || {};
+                const skeletonCard = createSkeletonCard(deviceCode, experiment);
+                container.appendChild(skeletonCard);
+            });
+        }
+        
+        // 🆕 创建骨架卡片(占位符)
+        function createSkeletonCard(deviceCode, experiment) {
+            const cardDiv = document.createElement('div');
+            cardDiv.setAttribute('data-device-code', deviceCode);
+            
+            // 判断实验状态以显示初步状态
+            const hasExperiment = experiment.has_experiment;
+            const isRunning = experiment.is_running;
+            let statusClass = 'maintenance';
+            let statusText = '加载中...';
+            
+            if (hasExperiment && isRunning) {
+                statusClass = '';
+                statusText = '运行中';
+            }
+            
+            cardDiv.innerHTML = `
+                <div class="device-card" onclick="showDeviceDetail('${deviceCode}')">
+                    <div class="card-header ${statusClass}">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span>${deviceCode}</span>
+                            <small>${statusText}</small>
+                        </div>
+                    </div>
+                    <div class="progress-container">
+                        <div class="info-row">
+                            <span class="info-label">实验进度</span>
+                            <span class="info-value progress-value">-</span>
+                        </div>
+                        <div class="progress mb-1">
+                            <div class="progress-bar bg-success" style="width: 0%"></div>
+                        </div>
+                        
+                        <div class="info-row">
+                            <span class="info-label">需求部门</span>
+                            <span class="info-value dept-value">${experiment.experiment_dept || '-'}</span>
+                        </div>
+                        
+                        <div class="info-row">
+                            <span class="info-label">实验机型</span>
+                            <span class="info-value model-value">${experiment.experiment_model || '-'}</span>
+                        </div>
+                        
+                        <div class="info-row">
+                            <span class="info-label">设备状态</span>
+                            <span class="info-value text-muted">
+                                <div class="spinner-border spinner-border-sm" role="status"></div> 检测中...
+                            </span>
+                        </div>
+                        
+                        <div class="text-center mt-1">
+                            <div class="countdown-text">-</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            return cardDiv;
+        }
+        
+        // 🆕 逐个加载设备数据(控制并发数,避免服务器压力)
+        async function loadDevicesSequentially(deviceCodes, experiments) {
+            const MAX_CONCURRENT = 3; // 最多同时加载3个设备
+            const allDevices = [];
+            
+            // 分批加载
+            for (let i = 0; i < deviceCodes.length; i += MAX_CONCURRENT) {
+                const batch = deviceCodes.slice(i, i + MAX_CONCURRENT);
+                const promises = batch.map(deviceCode => loadSingleDeviceData(deviceCode, experiments));
+                const batchResults = await Promise.all(promises);
+                allDevices.push(...batchResults.filter(d => d !== null));
+                
+                // 每批之间稍作延迟
+                if (i + MAX_CONCURRENT < deviceCodes.length) {
+                    await sleep(100);
+                }
+            }
+            
+            // 所有设备加载完成后,设置刷新定时器
+            setupDeviceRefreshTimers(allDevices);
+        }
+        
+        // 🆕 加载单个设备数据
+        async function loadSingleDeviceData(deviceCode, experiments) {
+            // 检查是否正在请求中
+            if (deviceRequestingStatus[deviceCode]) {
+                console.log(`设备 ${deviceCode} 正在加载中，跳过重复请求`);
+                return null;
+            }
+            
+            try {
+                // 标记为请求中
+                deviceRequestingStatus[deviceCode] = true;
+                
+                const response = await fetch(`${API_BASE_URL}/${deviceCode}/run_all`);
+                if (!response.ok) {
+                    console.error(`设备 ${deviceCode} 数据获取失败`);
+                    return null;
+                }
+                
+                const deviceData = await response.json();
+                const experiment = experiments[deviceCode] || {};
+                
+                // 更新卡片内容
+                updateDeviceCard(deviceData, experiment);
+                
+                return {
+                    device_code: deviceCode,
+                    ...deviceData
+                };
+            } catch (error) {
+                console.error(`加载设备 ${deviceCode} 失败:`, error);
+                return null;
+            } finally {
+                // 请求完成后，清除请求状态标记
+                deviceRequestingStatus[deviceCode] = false;
+            }
+        }
+        
+        // 🆕 更新单个设备卡片
+        function updateDeviceCard(deviceData, experiment) {
+            const deviceCode = deviceData.device_code;
+            const cardElement = document.querySelector(`[data-device-code="${deviceCode}"]`);
+            if (!cardElement) return;
+            
+            // 判断设备在线状态
+            const isOnline = deviceData.results && deviceData.results.length > 0 && 
+                            !deviceData.results.some(r => r.response && r.response.startsWith('通信失败'));
+            const hasExperiment = experiment.has_experiment;
+            const isRunning = experiment.is_running;
+            
+            let statusClass = 'offline';
+            let statusText = '离线';
+            
+            if (isOnline) {
+                if (hasExperiment) {
+                    const now = new Date();
+                    const planEndTime = experiment.plan_end_time ? new Date(experiment.plan_end_time) : null;
+                    const actualEndTime = experiment.actual_end_time ? new Date(experiment.actual_end_time) : null;
+                    
+                    if (isRunning) {
+                        if (planEndTime && now > planEndTime) {
+                            statusClass = 'completed';
+                            statusText = '正常完成';
+                        } else {
+                            statusClass = '';
+                            statusText = '运行中';
+                        }
+                    } else if (actualEndTime) {
+                        if (planEndTime && experiment.start_time) {
+                            const startTime = new Date(experiment.start_time);
+                            const totalDuration = planEndTime - startTime;
+                            const actualDuration = actualEndTime - startTime;
+                            const completionRate = totalDuration > 0 ? (actualDuration / totalDuration) * 100 : 0;
+                            const timeDiffMs = Math.abs(actualEndTime - planEndTime);
+                            const toleranceMs = 60 * 1000;
+                            
+                            if (completionRate >= 100) {
+                                statusClass = 'completed';
+                                statusText = '正常完成';
+                            } else if (actualEndTime < planEndTime && timeDiffMs > toleranceMs) {
+                                statusClass = 'manual-ended';
+                                statusText = '手动结束';
+                            } else {
+                                statusClass = 'completed';
+                                statusText = '正常完成';
+                            }
+                        } else {
+                            statusClass = 'completed';
+                            statusText = '正常完成';
+                        }
+                    } else {
+                        statusClass = 'maintenance';
+                        statusText = '在线待机';
+                    }
+                } else {
+                    statusClass = 'maintenance';
+                    statusText = '在线待机';
+                }
+            }
+            
+            // 计算实验进度
+            let progress = 0;
+            let progressText = '无实验';
+            
+            if (hasExperiment && experiment.start_time && experiment.plan_end_time) {
+                const startTime = new Date(experiment.start_time);
+                const planEndTime = new Date(experiment.plan_end_time);
+                const actualEndTime = experiment.actual_end_time ? new Date(experiment.actual_end_time) : null;
+                const totalDuration = planEndTime - startTime;
+                const elapsed = actualEndTime ? (actualEndTime - startTime) : (new Date() - startTime);
+                
+                if (totalDuration > 0) {
+                    progress = Math.min(Math.max((elapsed / totalDuration) * 100, 0), 100);
+                    progressText = `${progress.toFixed(1)}%`;
+                }
+            }
+            
+            // 获取刷新间隔
+            const intervalSeconds = deviceRefreshIntervals[deviceCode] || 30;
+            const countdownText = `${intervalSeconds}s后刷新`;
+            
+            // 更新卡片内容
+            const cardHeader = cardElement.querySelector('.card-header');
+            if (cardHeader) {
+                cardHeader.className = `card-header ${statusClass}`;
+                const statusElement = cardHeader.querySelector('small');
+                if (statusElement) statusElement.textContent = statusText;
+            }
+            
+            const progressBar = cardElement.querySelector('.progress-bar');
+            const progressValue = cardElement.querySelector('.progress-value');
+            const deptValue = cardElement.querySelector('.dept-value');
+            const modelValue = cardElement.querySelector('.model-value');
+            const deviceStatusElements = cardElement.querySelectorAll('.info-row');
+            const countdownElement = cardElement.querySelector('.countdown-text');
+            
+            if (progressBar) progressBar.style.width = `${progress}%`;
+            if (progressValue) progressValue.textContent = progressText;
+            if (deptValue) deptValue.textContent = experiment.experiment_dept || '-';
+            if (modelValue) modelValue.textContent = experiment.experiment_model || '-';
+            
+            // 更新设备状态（第4个info-row）
+            if (deviceStatusElements.length >= 4) {
+                const deviceStatusValue = deviceStatusElements[3].querySelector('.info-value');
+                if (deviceStatusValue) {
+                    deviceStatusValue.innerHTML = `
+                        <span class="${isOnline ? 'text-success' : 'text-danger'}">
+                            ${isOnline ? '🟢 在线' : '🔴 离线'}
+                        </span>
+                    `;
+                }
+            }
+            if (countdownElement) countdownElement.textContent = countdownText;
+            
+            // 初始化倒计时
+            deviceCountdowns[deviceCode] = intervalSeconds;
+        }
+        
+        // 设置设备独立刷新定时器
+        function setupDeviceRefreshTimers(devices) {
+            // 清理已有定时器
+            Object.values(deviceRefreshTimers).forEach(timer => clearInterval(timer));
+            Object.values(deviceCountdownTimers).forEach(timer => clearInterval(timer));
+            Object.values(deviceProgressTimers).forEach(timer => clearInterval(timer));
+            deviceRefreshTimers = {};
+            deviceCountdownTimers = {};
+            deviceProgressTimers = {};
+
+            devices.forEach(device => {
+                const deviceCode = device.device_code;
+                const intervalSeconds = deviceRefreshIntervals[deviceCode] || 30; // 默认30秒
+                const intervalMs = intervalSeconds * 1000; // 转换为毫秒
+                
+                // 初始化倒计时
+                deviceCountdowns[deviceCode] = intervalSeconds;
+                
+                // 设置实验状态刷新定时器
+                deviceRefreshTimers[deviceCode] = setInterval(() => {
+                    refreshSingleDeviceExperiment(deviceCode);
+                    deviceCountdowns[deviceCode] = intervalSeconds; // 重置倒计时
+                }, intervalMs);
+                
+                // 设置倒计时定时器
+                deviceCountdownTimers[deviceCode] = setInterval(() => {
+                    updateCountdown(deviceCode);
+                }, 1000);
+                
+                // 🆕 设置进度实时更新定时器（每秒更新一次）
+                deviceProgressTimers[deviceCode] = setInterval(() => {
+                    updateRealtimeProgress(deviceCode);
+                }, 1000);
+                
+                // console.log(`设备 ${deviceCode} 设置刷新间隔: ${intervalSeconds}秒`);
+            });
+        }
+
+        // 刷新单个设备实验状态
+        async function refreshSingleDeviceExperiment(deviceCode) {
+            // 检查是否正在请求中
+            if (deviceRequestingStatus[deviceCode]) {
+                console.log(`设备 ${deviceCode} 上一次请求还未完成，跳过本次刷新`);
+                return;
+            }
+            
+            try {
+                // 标记为请求中
+                deviceRequestingStatus[deviceCode] = true;
+                
+                // 同时获取设备状态和实验状态
+                const [deviceResponse, experimentResponse] = await Promise.all([
+                    fetch(`${API_BASE_URL}/${deviceCode}/run_all`),
+                    fetch(`${API_BASE_URL}/experiment/status/${deviceCode}`)
+                ]);
+
+                if (!experimentResponse.ok) {
+                    console.error(`设备 ${deviceCode} 实验状态获取失败`);
+                    return;
+                }
+
+                const experimentData = await experimentResponse.json();
+                const deviceData = deviceResponse.ok ? await deviceResponse.json() : null;
+                
+                // 🆕 缓存实验数据用于实时进度计算
+                deviceExperimentCache[deviceCode] = experimentData;
+
+                // 更新实验状态相关信息（传入设备数据以判断在线状态）
+                updateExperimentInfo(deviceCode, experimentData, deviceData);
+
+            } catch (error) {
+                console.error(`设备 ${deviceCode} 实验状态刷新失败:`, error);
+            } finally {
+                // 请求完成后，清除请求状态标记
+                deviceRequestingStatus[deviceCode] = false;
+            }
+        }
+        
+        // 🆕 实时更新进度（每秒调用，基于缓存的实验数据）
+        function updateRealtimeProgress(deviceCode) {
+            const experimentData = deviceExperimentCache[deviceCode];
+            if (!experimentData || !experimentData.has_experiment) {
+                return; // 没有实验数据，不更新
+            }
+            
+            const isRunning = experimentData.is_running;
+            if (!isRunning) {
+                return; // 实验已结束，不需要实时更新
+            }
+            
+            // 只有正在运行的实验才需要实时更新进度
+            if (experimentData.start_time && experimentData.plan_end_time) {
+                const cardElement = document.querySelector(`[data-device-code="${deviceCode}"]`);
+                if (!cardElement) return;
+                
+                const startTime = new Date(experimentData.start_time);
+                const planEndTime = new Date(experimentData.plan_end_time);
+                const now = new Date();
+                
+                const totalDuration = planEndTime - startTime;
+                const elapsed = now - startTime;
+                
+                if (totalDuration > 0) {
+                    const progress = Math.min(Math.max((elapsed / totalDuration) * 100, 0), 100);
+                    const progressText = `${progress.toFixed(1)}%`;
+                    
+                    // 更新进度条和文本
+                    const progressBar = cardElement.querySelector('.progress-bar');
+                    const progressValue = cardElement.querySelector('.progress-value');
+                    
+                    if (progressBar) progressBar.style.width = `${progress}%`;
+                    if (progressValue) progressValue.textContent = progressText;
+                }
+            }
+        }
+
+        // 更新倒计时显示
+        function updateCountdown(deviceCode) {
+            if (deviceCountdowns[deviceCode] > 0) {
+                deviceCountdowns[deviceCode]--;
+            }
+            
+            const cardElement = document.querySelector(`[data-device-code="${deviceCode}"]`);
+            if (cardElement) {
+                const countdownElement = cardElement.querySelector('.countdown-text');
+                if (countdownElement) {
+                    const seconds = deviceCountdowns[deviceCode];
+                    countdownElement.textContent = seconds > 0 ? `${seconds}s后刷新` : '刷新中...';
+                }
+            }
+        }
+
+        // 更新单个设备实验信息
+        function updateExperimentInfo(deviceCode, experimentData, deviceData = null) {
+            const cardElement = document.querySelector(`[data-device-code="${deviceCode}"]`);
+            if (!cardElement) return;
+
+            const hasExperiment = experimentData.has_experiment;
+            const isRunning = experimentData.is_running;
+            
+            // 判断设备是否在线（如果提供了设备数据）
+            let isOnline = true; // 默认在线
+            if (deviceData) {
+                isOnline = deviceData.results && deviceData.results.length > 0 && 
+                          !deviceData.results.some(r => r.response && r.response.startsWith('通信失败'));
+            }
+            
+            // 🆕 缓存实验数据，供实时进度更新使用
+            deviceExperimentCache[deviceCode] = experimentData;
+            
+            // 判断并更新卡片头部状态类
+            const cardHeader = cardElement.querySelector('.card-header');
+            if (cardHeader) {
+                const now = new Date();
+                const planEndTime = experimentData.plan_end_time ? new Date(experimentData.plan_end_time) : null;
+                const actualEndTime = experimentData.actual_end_time ? new Date(experimentData.actual_end_time) : null;
+                
+                let newStatusClass = 'offline';
+                let newStatusText = '离线';
+                
+                // 只有在线时才进一步判断状态
+                if (isOnline) {
+                    newStatusClass = 'maintenance';
+                    newStatusText = '在线待机';
+                    
+                    if (hasExperiment) {
+                        if (isRunning) {
+                            // 实验正在运行中
+                            if (planEndTime && now > planEndTime) {
+                                // 超时但还在运行，显示为正常完成色（蓝色）
+                                newStatusClass = 'completed';
+                                newStatusText = '正常完成';
+                            } else {
+                                // 正常运行中
+                                newStatusClass = '';
+                                newStatusText = '运行中';
+                            }
+                        } else if (actualEndTime) {
+                            // 实验已结束，判断是正常完成还是手动结束
+                            if (planEndTime && experimentData.start_time) {
+                                const startTime = new Date(experimentData.start_time);
+                                const totalDuration = planEndTime - startTime;
+                                const actualDuration = actualEndTime - startTime;
+                                
+                                // 计算完成度
+                                let completionRate = 0;
+                                if (totalDuration > 0) {
+                                    completionRate = (actualDuration / totalDuration) * 100;
+                                }
+                                
+                                const timeDiffMs = Math.abs(actualEndTime - planEndTime);
+                                const toleranceMs = 60 * 1000; // 增加到60秒容差
+                                
+                                // 如果完成度>=100%，认为是正常完成（即使超时）
+                                if (completionRate >= 100) {
+                                    newStatusClass = 'completed';
+                                    newStatusText = '正常完成';
+                                } else if (actualEndTime < planEndTime && timeDiffMs > toleranceMs) {
+                                    // 提前结束超过容差且完成度不足 - 手动结束（红色）
+                                    newStatusClass = 'manual-ended';
+                                    newStatusText = '手动结束';
+                                } else if (actualEndTime > planEndTime && timeDiffMs > toleranceMs) {
+                                    // 超时结束超过容差且完成度不足 - 视为正常完成（蓝色）
+                                    // 因为可能只是设备关机延迟
+                                    newStatusClass = 'completed';
+                                    newStatusText = '正常完成';
+                                } else {
+                                    // 在容差范围内 - 正常完成（蓝色）
+                                    newStatusClass = 'completed';
+                                    newStatusText = '正常完成';
+                                }
+                            } else {
+                                // 无计划结束时间，默认正常完成（蓝色）
+                                newStatusClass = 'completed';
+                                newStatusText = '正常完成';
+                            }
+                        }
+                    }
+                }
+                
+                // 移除所有状态类
+                cardHeader.classList.remove('offline', 'maintenance', 'completed', 'manual-ended');
+                // 添加新状态类
+                if (newStatusClass) {
+                    cardHeader.classList.add(newStatusClass);
+                }
+                
+                // 更新状态文本
+                const statusTextElement = cardHeader.querySelector('small');
+                if (statusTextElement) {
+                    statusTextElement.textContent = newStatusText;
+                }
+            }
+
+            // 更新实验进度
+            let progress = 0;
+            let progressText = '无实验';
+            
+            if (hasExperiment && experimentData.start_time && experimentData.plan_end_time) {
+                const startTime = new Date(experimentData.start_time);
+                const planEndTime = new Date(experimentData.plan_end_time);
+                const actualEndTime = experimentData.actual_end_time ? new Date(experimentData.actual_end_time) : null;
+                
+                const totalDuration = planEndTime - startTime;
+                let elapsed;
+                
+                // 如果实验已结束，使用实际结束时间；否则使用当前时间
+                if (actualEndTime) {
+                    elapsed = actualEndTime - startTime;
+                } else {
+                    const now = new Date();
+                    elapsed = now - startTime;
+                }
+                
+                if (totalDuration > 0) {
+                    progress = Math.min(Math.max((elapsed / totalDuration) * 100, 0), 100);
+                    progressText = `${progress.toFixed(1)}%`;
+                }
+            }
+
+            // 更新进度条和文本
+            const progressBar = cardElement.querySelector('.progress-bar');
+            const progressValue = cardElement.querySelector('.progress-value');
+            const deptValue = cardElement.querySelector('.dept-value');
+            const modelValue = cardElement.querySelector('.model-value');
+
+            if (progressBar) progressBar.style.width = `${progress}%`;
+            if (progressValue) progressValue.textContent = progressText;
+            if (deptValue) deptValue.textContent = experimentData.experiment_dept || '-';
+            if (modelValue) modelValue.textContent = experimentData.experiment_model || '-';
+        }
+
+        // 🆕 统计并更新本年实验次数
+        async function updateYearExperimentCount() {
+            try {
+                const currentYear = new Date().getFullYear();
+                const response = await fetch(`${API_BASE_URL}/experiment/count_by_year`);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    const count = data.count || 0;
+                    document.getElementById('yearExperimentCount').textContent = count;
+                } else {
+                    console.error('获取年度实验次数失败');
+                    document.getElementById('yearExperimentCount').textContent = '?';
+                }
+            } catch (error) {
+                console.error('统计年度实验次数出错:', error);
+                document.getElementById('yearExperimentCount').textContent = '?';
+            }
+        }
+
+        // 🆕 加载并渲染每月测试次数条形图
+        async function loadMonthlyChart() {
+            try {
+                // 清空图表产生重新加载效果
+                if (monthlyChartInstance) {
+                    monthlyChartInstance.clear();
+                }
+                
+                const response = await fetch(`${API_BASE_URL}/experiment/count_by_month`);
+                
+                if (!response.ok) {
+                    console.error('获取每月数据失败');
+                    return;
+                }
+                
+                const result = await response.json();
+                const data = result.data || [];
+                
+                // 准备图表数据
+                const months = data.map(item => `${item.month}月`);
+                const counts = data.map(item => item.count);
+                
+                // 初始化或获取图表实例
+                const chartDom = document.getElementById('monthlyChart');
+                if (!monthlyChartInstance) {
+                    monthlyChartInstance = echarts.init(chartDom);
+                }
+                
+                // 配置图表选项
+                const option = {
+                    backgroundColor: 'transparent',
+                    grid: {
+                        left: '12%',
+                        right: '8%',
+                        top: '15%',
+                        bottom: '12%'
+                    },
+                    xAxis: {
+                        type: 'category',
+                        data: months,
+                        axisLabel: {
+                            color: '#94a3b8',
+                            fontSize: 11
+                        },
+                        axisLine: {
+                            lineStyle: {
+                                color: 'rgba(99, 102, 241, 0.3)'
+                            }
+                        }
+                    },
+                    yAxis: {
+                        type: 'value',
+                        axisLabel: {
+                            color: '#94a3b8',
+                            fontSize: 11
+                        },
+                        splitLine: {
+                            lineStyle: {
+                                color: 'rgba(99, 102, 241, 0.1)'
+                            }
+                        }
+                    },
+                    series: [{
+                        type: 'bar',
+                        data: counts,
+                        itemStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: '#60a5fa' },
+                                { offset: 1, color: '#a78bfa' }
+                            ]),
+                            borderRadius: [4, 4, 0, 0]
+                        },
+                        barWidth: '50%',
+                        label: {
+                            show: true,
+                            position: 'top',
+                            color: '#e0e7ff',
+                            fontSize: 12,
+                            fontWeight: 600
+                        }
+                    }]
+                };
+                
+                monthlyChartInstance.setOption(option, true); // notMerge: true 强制重新加载
+                
+            } catch (error) {
+                console.error('加载每月数据出错:', error);
+            }
+        }
+
+        // 🆕 加载并渲染部门实验分布饼图
+        async function loadDeptPieChart() {
+            try {
+                // 清空图表产生重新加载效果
+                if (deptPieChartInstance) {
+                    deptPieChartInstance.clear();
+                }
+                
+                const response = await fetch(`${API_BASE_URL}/experiment/count_by_dept`);
+                
+                if (!response.ok) {
+                    console.error('获取部门数据失败');
+                    return;
+                }
+                
+                const result = await response.json();
+                const data = result.data || [];
+                
+                // 准备饼图数据（使用累计小时数）
+                const pieData = data.map(item => ({
+                    name: item.dept,
+                    value: item.hours  // 使用小时数代替次数
+                }));
+                
+                // 初始化或获取图表实例
+                const chartDom = document.getElementById('deptPieChart');
+                if (!deptPieChartInstance) {
+                    deptPieChartInstance = echarts.init(chartDom);
+                }
+                
+                // 配置饼图选项（包含倒计时环形指示器）
+                const countdownProgress = (deptPieCountdown / DEPT_PIE_REFRESH_INTERVAL) * 100; // 使用配置参数
+                const option = {
+                    backgroundColor: 'transparent',
+                    tooltip: {
+                        trigger: 'item',
+                        formatter: function(params) {
+                            // 显示部门、小时数、百分比和次数
+                            const item = data.find(d => d.dept === params.name);
+                            const count = item ? item.count : 0;
+                            return `${params.name}<br/>运行时长: ${params.value.toFixed(1)} 小时 (${params.percent}%)<br/>实验次数: ${count} 次`;
+                        }
+                    },
+                    graphic: [
+                        {
+                            type: 'circle',
+                            shape: {
+                                cx: chartDom.offsetWidth - 30,
+                                cy: 30,
+                                r: 12
+                            },
+                            style: {
+                                fill: 'none',
+                                stroke: 'rgba(99, 102, 241, 0.2)',
+                                lineWidth: 2
+                            },
+                            silent: true
+                        },
+                        {
+                            type: 'sector',
+                            shape: {
+                                cx: chartDom.offsetWidth - 30,
+                                cy: 30,
+                                r: 12,
+                                r0: 10,
+                                startAngle: 90 * Math.PI / 180,
+                                endAngle: (90 - (countdownProgress * 3.6)) * Math.PI / 180,
+                                clockwise: false
+                            },
+                            style: {
+                                fill: '#60a5fa',
+                                opacity: 0.8
+                            },
+                            silent: true
+                        }
+                    ],
+                    // legend: {
+                    //     orient: 'vertical',
+                    //     right: '-15%',
+                    //     top: 'center',
+                    //     textStyle: {
+                    //         color: '#94a3b8',
+                    //         fontSize: 11
+                    //     }
+                    // },
+                    series: [{
+                        type: 'pie',
+                        radius: ['40%', '70%'],
+                        avoidLabelOverlap: false,
+                        itemStyle: {
+                            borderRadius: 8,
+                            borderColor: 'rgba(15, 23, 42, 0.8)',
+                            borderWidth: 2
+                        },
+                        label: {
+                            show: true,
+                            position: 'outside',
+                            formatter: function(params) {
+                                // 显示部门名和小时数
+                                return `${params.name}\n${params.value.toFixed(1)}h (${params.percent}%)`;
+                            },
+                            color: '#e0e7ff',
+                            fontSize: 11
+                        },
+                        emphasis: {
+                            label: {
+                                show: true,
+                                fontSize: 13,
+                                fontWeight: 'bold'
+                            }
+                        },
+                        labelLine: {
+                            show: true,
+                            lineStyle: {
+                                color: 'rgba(99, 102, 241, 0.5)'
+                            }
+                        },
+                        data: pieData,
+                        color: ['#60a5fa', '#a78bfa', '#ec4899', '#f59e0b', '#10b981', '#06b6d4', '#8b5cf6', '#f43f5e']
+                    }]
+                };
+                
+                deptPieChartInstance.setOption(option, true); // notMerge: true 强制重新加载
+                
+            } catch (error) {
+                console.error('加载部门数据出错:', error);
+            }
+        }
+
+        // 🆕 设置部门饼图自动刷新（使用配置参数）
+        function setupDeptPieRefresh() {
+            // 清理已有定时器
+            if (deptPieRefreshTimer) clearInterval(deptPieRefreshTimer);
+            if (deptPieCountdownTimer) clearInterval(deptPieCountdownTimer);
+            
+            deptPieCountdown = DEPT_PIE_REFRESH_INTERVAL; // 使用配置参数
+            
+            // 设置刷新定时器
+            deptPieRefreshTimer = setInterval(async () => {
+                await refreshAllStatistics();
+                deptPieCountdown = DEPT_PIE_REFRESH_INTERVAL; // 使用配置参数
+            }, DEPT_PIE_REFRESH_INTERVAL * 1000); // 转换为毫秒
+            
+            // 设置倒计时定时器（每秒更新）
+            deptPieCountdownTimer = setInterval(() => {
+                if (deptPieCountdown > 0) {
+                    deptPieCountdown--;
+                    // 仅更新倒计时环形显示，不重新加载数据
+                    updateDeptPieCountdownGraphic();
+                }
+            }, 1000);
+        }
+        
+        // 🆕 按顺序刷新所有统计图表（避免同时请求）
+        async function refreshAllStatistics() {
+            try {
+                // console.log('开始刷新所有统计数据...');
+                
+                // 1. 更新年度实验次数
+                await updateYearExperimentCount();
+                await sleep(300); // 间隔300ms
+                
+                // 2. 刷新部门实验分布饼图
+                await loadDeptPieChart();
+                await sleep(300);
+                
+                // 3. 刷新部门检测费用核算条形图
+                await loadDeptFeeChart();
+                await sleep(300);
+                
+                // 4. 刷新每月测试次数图表
+                await loadMonthlyChart();
+                await sleep(300);
+                
+                // 5. 刷新实验类型分布图表
+                await loadProjectChart();
+                
+                // console.log('所有统计数据刷新完成');
+            } catch (error) {
+                console.error('刷新统计数据时出错:', error);
+            }
+        }
+        
+        // 辅助函数：延迟执行
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+        
+        // 🆕 仅更新倒计时环形图形
+        function updateDeptPieCountdownGraphic() {
+            if (!deptPieChartInstance) return;
+            
+            const chartDom = document.getElementById('deptPieChart');
+            if (!chartDom) return;
+            
+            const countdownProgress = (deptPieCountdown / DEPT_PIE_REFRESH_INTERVAL) * 100; // 使用配置参数
+            
+            // 仅更新 graphic 部分，不重新请求数据
+            deptPieChartInstance.setOption({
+                graphic: [
+                    {
+                        type: 'circle',
+                        shape: {
+                            cx: chartDom.offsetWidth - 30,
+                            cy: 30,
+                            r: 12
+                        },
+                        style: {
+                            fill: 'none',
+                            stroke: 'rgba(99, 102, 241, 0.2)',
+                            lineWidth: 2
+                        },
+                        silent: true
+                    },
+                    {
+                        type: 'sector',
+                        shape: {
+                            cx: chartDom.offsetWidth - 30,
+                            cy: 30,
+                            r: 12,
+                            r0: 10,
+                            startAngle: 90 * Math.PI / 180,
+                            endAngle: (90 - (countdownProgress * 3.6)) * Math.PI / 180,
+                            clockwise: false
+                        },
+                        style: {
+                            fill: '#60a5fa',
+                            opacity: 0.8
+                        },
+                        silent: true
+                    }
+                ]
+            });
+        }
+
+        // 🆕 加载并渲染部门检测费用核算条形图
+        async function loadDeptFeeChart() {
+            try {
+                // 清空图表产生重新加载效果
+                if (deptFeeChartInstance) {
+                    deptFeeChartInstance.clear();
+                }
+                const response = await fetch(`${API_BASE_URL}/experiment/dept_fee_summary`);
+                
+                if (!response.ok) {
+                    console.error('获取部门费用数据失败');
+                    return;
+                }
+                
+                const result = await response.json();
+                const data = result.data || [];
+                
+                // 准备图表数据
+                const depts = data.map(item => item.dept);
+                const fees = data.map(item => item.total_fee);
+                const hours = data.map(item => item.total_hours || 0); // 🆕 获取小时数数据
+                
+                // 初始化或获取图表实例
+                const chartDom = document.getElementById('deptFeeChart');
+                if (!deptFeeChartInstance) {
+                    deptFeeChartInstance = echarts.init(chartDom);
+                }
+                
+                // 配置图表选项
+                const option = {
+                    backgroundColor: 'transparent',
+                    tooltip: {
+                        trigger: 'axis',
+                        axisPointer: {
+                            type: 'shadow'
+                        },
+                        formatter: function(params) {
+                            const index = params[0].dataIndex;
+                            return `${params[0].name}<br/>` +
+                                   `总费用: ${fees[index].toFixed(2)}元<br/>` +
+                                   `总小时数: ${hours[index]}小时`;
+                        }
+                    },
+                    grid: {
+                        left: '18%',
+                        right: '8%',
+                        top: '15%',
+                        bottom: '12%'
+                    },
+                    xAxis: {
+                        type: 'category',
+                        data: depts,
+                        axisLabel: {
+                            color: '#94a3b8',
+                            fontSize: 10,
+                            interval: 0
+                            // ,rotate: 30
+                        },
+                        axisLine: {
+                            lineStyle: {
+                                color: 'rgba(99, 102, 241, 0.3)'
+                            }
+                        }
+                    },
+                    yAxis: {
+                        type: 'value',
+                        name: '费用(元)',
+                        nameTextStyle: {
+                            color: '#94a3b8',
+                            fontSize: 11
+                        },
+                        axisLabel: {
+                            color: '#94a3b8',
+                            fontSize: 11,
+                            formatter: '{value}'
+                        },
+                        splitLine: {
+                            lineStyle: {
+                                color: 'rgba(99, 102, 241, 0.1)'
+                            }
+                        }
+                    },
+                    series: [{
+                        type: 'bar',
+                        data: fees,
+                        itemStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: '#10b981' },
+                                { offset: 1, color: '#06b6d4' }
+                            ]),
+                            borderRadius: [4, 4, 0, 0]
+                        },
+                        barWidth: '50%',
+                        label: {
+                            show: true,
+                            position: 'top',
+                            color: '#e0e7ff',
+                            fontSize: 11,
+                            fontWeight: 600,
+                            formatter: function(params) {
+                                const index = params.dataIndex;
+                                return `${fees[index].toFixed(2)}元\n(${hours[index]}h)`;
+                            }
+                        }
+                    }]
+                };
+                
+                deptFeeChartInstance.setOption(option, true); // notMerge: true 强制重新加载
+                
+            } catch (error) {
+                console.error('加载部门费用数据出错:', error);
+            }
+        }
+
+        // 🆕 加载并渲染实验类型分布条形图
+        async function loadProjectChart() {
+            try {
+                // 清空图表产生重新加载效果
+                if (projectChartInstance) {
+                    projectChartInstance.clear();
+                }
+                
+                const response = await fetch(`${API_BASE_URL}/experiment/count_by_project`);
+                
+                if (!response.ok) {
+                    console.error('获取实验类型数据失败');
+                    return;
+                }
+                
+                const result = await response.json();
+                const data = result.data || [];
+                
+                // 准备图表数据
+                const projects = data.map(item => item.project);
+                const counts = data.map(item => item.count);
+                
+                // 初始化或获取图表实例
+                const chartDom = document.getElementById('projectChart');
+                if (!projectChartInstance) {
+                    projectChartInstance = echarts.init(chartDom);
+                }
+                
+                // 配置图表选项
+                const option = {
+                    backgroundColor: 'transparent',
+                    grid: {
+                        left: '15%',
+                        right: '8%',
+                        top: '15%',
+                        bottom: '12%'
+                    },
+                    xAxis: {
+                        type: 'category',
+                        data: projects,
+                        axisLabel: {
+                            color: '#94a3b8',
+                            fontSize: 12,
+                            interval: 0
+                            // ,rotate: 30  x轴文本倾斜角度
+                        },
+                        axisLine: {
+                            lineStyle: {
+                                color: 'rgba(99, 102, 241, 0.3)'
+                            }
+                        }
+                    },
+                    yAxis: {
+                        type: 'value',
+                        axisLabel: {
+                            color: '#94a3b8',
+                            fontSize: 11
+                        },
+                        splitLine: {
+                            lineStyle: {
+                                color: 'rgba(99, 102, 241, 0.1)'
+                            }
+                        }
+                    },
+                    series: [{
+                        type: 'bar',
+                        data: counts,
+                        itemStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: '#ec4899' },
+                                { offset: 1, color: '#a78bfa' }
+                            ]),
+                            borderRadius: [4, 4, 0, 0]
+                        },
+                        barWidth: '50%',
+                        label: {
+                            show: true,
+                            position: 'top',
+                            color: '#e0e7ff',
+                            fontSize: 12,
+                            fontWeight: 600
+                        }
+                    }]
+                };
+                
+                projectChartInstance.setOption(option, true); // notMerge: true 强制重新加载
+                
+            } catch (error) {
+                console.error('加载实验类型数据出错:', error);
+            }
+        }
+
+        // 手动刷新所有数据
+        async function refreshData() {
+            await initializePage();
+        }
+
+        // 渲染设备卡片
+        function renderDeviceCards(devices, experiments) {
+            const container = document.getElementById('deviceContainer');
+            container.className = 'device-grid';
+            
+            devices.forEach(device => {
+                const experiment = experiments[device.device_code] || {};
+                const card = createDeviceCard(device, experiment);
+                container.appendChild(card);
+            });
+        }
+
+        // 创建设备卡片
+        function createDeviceCard(device, experiment) {
+            const cardDiv = document.createElement('div');
+            cardDiv.setAttribute('data-device-code', device.device_code);
+
+            // 判断设备状态
+            const isOnline = device.results && device.results.length > 0 && 
+                            !device.results.some(r => r.response && r.response.startsWith('通信失败'));
+            const hasExperiment = experiment.has_experiment;
+            const isRunning = experiment.is_running;
+            
+            let statusClass = 'offline';
+            let statusText = '离线';
+            
+            if (isOnline) {
+                if (hasExperiment) {
+                    const now = new Date();
+                    const planEndTime = experiment.plan_end_time ? new Date(experiment.plan_end_time) : null;
+                    const actualEndTime = experiment.actual_end_time ? new Date(experiment.actual_end_time) : null;
+                    
+                    if (isRunning) {
+                        // 实验正在运行中
+                        if (planEndTime && now > planEndTime) {
+                            // 超时但还在运行，显示为正常完成色（蓝色）
+                            statusClass = 'completed';
+                            statusText = '正常完成';
+                        } else {
+                            // 正常运行中
+                            statusClass = '';
+                            statusText = '运行中';
+                        }
+                    } else if (actualEndTime) {
+                        // 实验已结束，判断是正常完成还是手动结束
+                        if (planEndTime && experiment.start_time) {
+                            const startTime = new Date(experiment.start_time);
+                            const totalDuration = planEndTime - startTime;
+                            const actualDuration = actualEndTime - startTime;
+                            
+                            // 计算完成度
+                            let completionRate = 0;
+                            if (totalDuration > 0) {
+                                completionRate = (actualDuration / totalDuration) * 100;
+                            }
+                            
+                            const timeDiffMs = Math.abs(actualEndTime - planEndTime);
+                            const toleranceMs = 60 * 1000; // 增加到60秒容差
+                            
+                            // 如果完成度>=100%，认为是正常完成（即使超时）
+                            if (completionRate >= 100) {
+                                statusClass = 'completed';
+                                statusText = '正常完成';
+                            } else if (actualEndTime < planEndTime && timeDiffMs > toleranceMs) {
+                                // 提前结束超过容差且完成度不足 - 手动结束（红色）
+                                statusClass = 'manual-ended';
+                                statusText = '手动结束';
+                            } else if (actualEndTime > planEndTime && timeDiffMs > toleranceMs) {
+                                // 超时结束超过容差且完成度不足 - 视为正常完成（蓝色）
+                                // 因为可能只是设备关机延迟
+                                statusClass = 'completed';
+                                statusText = '正常完成';
+                            } else {
+                                // 在容差范围内 - 正常完成（蓝色）
+                                statusClass = 'completed';
+                                statusText = '正常完成';
+                            }
+                        } else {
+                            // 无计划结束时间，默认正常完成（蓝色）
+                            statusClass = 'completed';
+                            statusText = '正常完成';
+                        }
+                    } else {
+                        // 有实验但未开始
+                        statusClass = 'maintenance';
+                        statusText = '在线待机';
+                    }
+                } else {
+                    // 无实验
+                    statusClass = 'maintenance';
+                    statusText = '在线待机';
+                }
+            }
+
+            // 计算实验进度
+            let progress = 0;
+            let progressText = '无实验';
+            
+            if (hasExperiment && experiment.start_time && experiment.plan_end_time) {
+                const startTime = new Date(experiment.start_time);
+                const planEndTime = new Date(experiment.plan_end_time);
+                const actualEndTime = experiment.actual_end_time ? new Date(experiment.actual_end_time) : null;
+                
+                const totalDuration = planEndTime - startTime;
+                let elapsed;
+                
+                // 如果实验已结束，使用实际结束时间；否则使用当前时间
+                if (actualEndTime) {
+                    elapsed = actualEndTime - startTime;
+                } else {
+                    const now = new Date();
+                    elapsed = now - startTime;
+                }
+                
+                if (totalDuration > 0) {
+                    progress = Math.min(Math.max((elapsed / totalDuration) * 100, 0), 100);
+                    progressText = `${progress.toFixed(1)}%`;
+                }
+            }
+
+            // 获取刷新间隔和倒计时显示
+            const intervalSeconds = deviceRefreshIntervals[device.device_code] || 30;
+            const countdownText = `${intervalSeconds}s后刷新`;
+
+            cardDiv.innerHTML = `
+                <div class="device-card" onclick="showDeviceDetail('${device.device_code}')">
+                    <div class="card-header ${statusClass}">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span>${device.device_code}</span>
+                            <small>${statusText}</small>
+                        </div>
+                        <!-- <div class="status-indicator"></div> -->
+                    </div>
+                    <div class="progress-container">
+                        <div class="info-row">
+                            <span class="info-label">实验进度</span>
+                            <span class="info-value progress-value">${progressText}</span>
+                        </div>
+                        <div class="progress mb-1">
+                            <div class="progress-bar bg-success" style="width: ${progress}%"></div>
+                        </div>
+                        
+                        <div class="info-row">
+                            <span class="info-label">需求部门</span>
+                            <span class="info-value dept-value">${experiment.experiment_dept || '-'}</span>
+                        </div>
+                        
+                        <div class="info-row">
+                            <span class="info-label">实验机型</span>
+                            <span class="info-value model-value">${experiment.experiment_model || '-'}</span>
+                        </div>
+                        
+                        <div class="info-row">
+                            <span class="info-label">设备状态</span>
+                            <span class="info-value ${isOnline ? 'text-success' : 'text-danger'}">
+                                ${isOnline ? '🟢 在线' : '🔴 离线'}
+                            </span>
+                        </div>
+                        
+                        <div class="text-center mt-1">
+                            <div class="countdown-text">${countdownText}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            return cardDiv;
+        }
+
+        // 显示设备详细信息
+        async function showDeviceDetail(deviceCode) {
+            // 立即更新当前设备编码
+            currentDeviceCode = deviceCode;
+            
+            // 立即清理之前的定时器
+            if (modalRefreshTimer) {
+                clearInterval(modalRefreshTimer);
+                modalRefreshTimer = null;
+            }
+            if (modalCountdownTimer) {
+                clearInterval(modalCountdownTimer);
+                modalCountdownTimer = null;
+            }
+            
+            // 立即更新标题和显示加载状态
+            document.getElementById('modalTitle').textContent = `设备 ${deviceCode} 详细信息`;
+            document.getElementById('deviceDetailContent').innerHTML = `
+                <div class="text-center">
+                    <div class="spinner-border" role="status">
+                        <span class="visually-hidden">加载中...</span>
+                    </div>
+                    <p class="mt-2">正在获取设备 ${deviceCode} 的详细数据...</p>
+                </div>
+            `;
+            
+            // 🔧 使用原生方式显示模态框（兼容 Bootstrap 未加载的情况）
+            const modalElement = document.getElementById('deviceDetailModal');
+            
+            // 尝试使用 Bootstrap 的 Modal API
+            if (typeof bootstrap !== 'undefined') {
+                // Bootstrap 已加载，使用 Bootstrap API
+                if (!deviceModalInstance) {
+                    deviceModalInstance = new bootstrap.Modal(modalElement);
+                }
+                deviceModalInstance.show();
+            } else {
+                // Bootstrap 未加载或加载失败，使用原生方式
+                console.warn('⚠️ Bootstrap JS 未加载，使用原生方式显示模态框');
+                
+                // 先设置 display，然后强制重排以触发过渡动画
+                modalElement.style.display = 'block';
+                modalElement.offsetHeight; // 强制重排
+                
+                // 添加显示类和属性
+                modalElement.classList.add('show');
+                modalElement.setAttribute('aria-modal', 'true');
+                modalElement.setAttribute('role', 'dialog');
+                modalElement.removeAttribute('aria-hidden');
+                
+                // 添加遮罩层
+                let backdrop = document.querySelector('.modal-backdrop');
+                if (!backdrop) {
+                    backdrop = document.createElement('div');
+                    backdrop.className = 'modal-backdrop fade';
+                    document.body.appendChild(backdrop);
+                    // 强制重排后添加 show 类以触发渐变效果
+                    backdrop.offsetHeight;
+                    backdrop.classList.add('show');
+                }
+                document.body.classList.add('modal-open');
+                
+                // 设置正确的样式，确保模态框可见并居中
+                document.body.style.overflow = 'hidden';
+                document.body.style.paddingRight = '0px';
+            }
+            
+            // 重新获取最新的配置
+            try {
+                const intervalsResponse = await fetch(`${API_BASE_URL}/devices/refresh_intervals`);
+                if (intervalsResponse.ok) {
+                    const intervalData = await intervalsResponse.json();
+                    deviceDetailIntervals = intervalData.detail_intervals || {};
+                }
+            } catch (error) {
+                console.error('重新加载配置失败:', error);
+            }
+            
+            // 加载设备数据
+            await loadDeviceDetail(deviceCode);
+            
+            // 只有当设备没有切换时才设置定时刷新
+            if (currentDeviceCode === deviceCode) {
+                setupModalRefresh(deviceCode);
+            }
+        }
+
+        // 加载设备详细信息
+        async function loadDeviceDetail(deviceCode) {
+            // 检查是否正在请求中
+            if (deviceRequestingStatus[deviceCode]) {
+                console.log(`设备 ${deviceCode} 详细信息正在加载中，跳过重复请求`);
+                return;
+            }
+            
+            try {
+                // 标记为请求中
+                deviceRequestingStatus[deviceCode] = true;
+                
+                // 只请求设备详细数据，不请求实验状态
+                const deviceResponse = await fetch(`${API_BASE_URL}/${deviceCode}/run_all`);
+
+                if (!deviceResponse.ok) {
+                    throw new Error('设备数据获取失败');
+                }
+
+                const deviceData = await deviceResponse.json();
+                
+                // 检查是否在异步请求期间设备已切换或模态框已关闭
+                if (currentDeviceCode !== deviceCode) {
+                    // 静默丢弃,不显示警告(这是正常的用户行为)
+                    if (currentDeviceCode === null) {
+                        // 模态框已关闭,无需警告
+                        console.log(`设备 ${deviceCode} 数据请求完成,但模态框已关闭`);
+                    } else {
+                        // 用户切换到了其他设备
+                        console.log(`设备 ${deviceCode} 数据请求完成,但用户已切换到设备 ${currentDeviceCode}`);
+                    }
+                    return;
+                }
+
+                renderDeviceDetail(deviceData, null); // 不传递实验数据
+
+            } catch (error) {
+                // 即使出错也检查设备是否匹配,避免渲染错误的设备信息
+                if (currentDeviceCode !== deviceCode) {
+                    // 静默忽略,避免噪音日志
+                    return;
+                }
+                
+                document.getElementById('deviceDetailContent').innerHTML = `
+                    <div class="alert alert-danger">
+                        <h6>数据加载失败</h6>
+                        <p>${error.message}</p>
+                        <button class="btn btn-outline-danger btn-sm" onclick="loadDeviceDetail('${deviceCode}')">重试</button>
+                    </div>
+                `;
+            } finally {
+                // 请求完成后，清除请求状态标记
+                deviceRequestingStatus[deviceCode] = false;
+            }
+        }
+
+        // 渲染设备详细信息
+        function renderDeviceDetail(deviceData, experimentData) {
+            const content = document.getElementById('deviceDetailContent');
+            
+            // 详细页面不显示实验信息，专注于设备数据
+            let experimentInfo = '';
+
+            let deviceDataTable = '';
+            if (deviceData.results && deviceData.results.length > 0) {
+                deviceDataTable = `
+                    <div class="card">
+                        <div class="card-header bg-info text-white">
+                            <h6 class="mb-0">📊 设备数据</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-sm data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>命令</th>
+                                            <th>数值</th>
+                                            <th>单位</th>
+                                            <th>状态</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${deviceData.results.map(result => {
+                                            const parsed = result.parsed || {};
+                                            const isError = parsed.error || result.response?.startsWith('通信失败');
+                                            
+                                            // 判断显示内容
+                                            let displayValue = '-';
+                                            let displayUnit = parsed.unit || '-';
+                                            let displayStatus = '正常';
+                                            let statusBadgeClass = 'bg-success';
+                                            
+                                            if (isError) {
+                                                statusBadgeClass = 'bg-danger';
+                                                
+                                                // 检查是否为指令错误（NA: 开头）
+                                                if (parsed.error_type === 'NA' && parsed.error_detail) {
+                                                    displayValue = parsed.error_detail;  // 显示错误详情：CMD ERR, PARA ERR 等
+                                                    // ✅ 保留单位显示（如果有的话）
+                                                    displayUnit = parsed.unit || '-';
+                                                    displayStatus = '指令错误';
+                                                } else if (result.response?.startsWith('通信失败')) {
+                                                    displayValue = '通信失败';
+                                                    displayUnit = '-';
+                                                    displayStatus = '通信异常';
+                                                } else {
+                                                    displayValue = parsed.error || '未知错误';
+                                                    displayUnit = '-';
+                                                    displayStatus = '异常';
+                                                }
+                                            } else {
+                                                // 正常情况，显示数值或状态
+                                                displayValue = parsed.value !== undefined ? parsed.value : (parsed.STAT || '-');
+                                            }
+                                            
+                                            return `
+                                                <tr>
+                                                    <td>${result.command}</td>
+                                                    <td>
+                                                        <span class="${isError ? 'text-danger' : ''}">${displayValue}</span>
+                                                    </td>
+                                                    <td>${displayUnit}</td>
+                                                    <td>
+                                                        <span class="badge ${statusBadgeClass}">
+                                                            ${displayStatus}
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            `;
+                                        }).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            content.innerHTML = `
+                <div class="mb-3">
+                    <h6>设备基本信息</h6>
+                    <div class="row">
+                        <div class="col-md-3"><strong>设备编码:</strong> ${deviceData.device_code}</div>
+                        <div class="col-md-3"><strong>通信协议:</strong> ${deviceData.protocol}</div>
+                        <div class="col-md-3"><strong>IP地址:</strong> ${deviceData.ip}</div>
+                        <div class="col-md-3"><strong>端口:</strong> ${deviceData.port}</div>
+                    </div>
+                </div>
+                
+                ${experimentInfo}
+                ${deviceDataTable}
+                
+                <div class="d-flex justify-content-between align-items-center mt-3">
+                    <div class="text-muted small">
+                        数据更新时间: ${new Date().toLocaleString('zh-CN')}
+                    </div>
+                    <div class="text-success small">
+                        <span id="modalCountdown">${modalCountdown}s后自动刷新</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 设置详细页面刷新机制
+        function setupModalRefresh(deviceCode) {
+            // 先清理之前的定时器,防止定时器累积
+            if (modalRefreshTimer) {
+                clearInterval(modalRefreshTimer);
+                modalRefreshTimer = null;
+            }
+            if (modalCountdownTimer) {
+                clearInterval(modalCountdownTimer);
+                modalCountdownTimer = null;
+            }
+            
+            const detailInterval = deviceDetailIntervals[deviceCode] || 60; // 读取detail_interval配置，默认10秒
+            
+            // console.log(`设备 ${deviceCode} 详细页面间隔配置:`, deviceDetailIntervals[deviceCode]);
+            // console.log(`最终使用的详细页面刷新间隔: ${detailInterval}秒`);
+            
+            modalCountdown = detailInterval;
+            
+            // 设置详细页面刷新定时器
+            modalRefreshTimer = setInterval(() => {
+                // 再次检查当前设备是否匹配,避免设备切换时的错误刷新
+                if (currentDeviceCode === deviceCode) {
+                    loadDeviceDetail(deviceCode);
+                    modalCountdown = detailInterval;
+                }
+            }, detailInterval * 1000);
+            
+            // 设置详细页面倒计时定时器
+            modalCountdownTimer = setInterval(() => {
+                updateModalCountdown();
+            }, 1000);
+            
+            // console.log(`详细页面设置刷新间隔: ${detailInterval}秒 (来自detail_interval配置)`);
+        }
+        
+        // 更新详细页面倒计时
+        function updateModalCountdown() {
+            if (modalCountdown > 0) {
+                modalCountdown--;
+            }
+            
+            const countdownElement = document.getElementById('modalCountdown');
+            if (countdownElement) {
+                countdownElement.textContent = modalCountdown > 0 ? `${modalCountdown}s后自动刷新` : '刷新中...';
+            }
+        }
+        
+        // 手动刷新详细页面
+        function refreshDeviceDetail() {
+            if (currentDeviceCode) {
+                loadDeviceDetail(currentDeviceCode);
+                modalCountdown = deviceDetailIntervals[currentDeviceCode] || 10;
+            }
+        }
+
+        // 🔧 添加原生关闭模态框功能
+        function closeModal() {
+            const modalElement = document.getElementById('deviceDetailModal');
+            
+            // ✅ 先移除焦点，避免 aria-hidden 冲突
+            if (document.activeElement && modalElement.contains(document.activeElement)) {
+                document.activeElement.blur();
+            }
+            
+            if (typeof bootstrap !== 'undefined' && deviceModalInstance) {
+                // 使用 Bootstrap API 关闭
+                deviceModalInstance.hide();
+            } else {
+                // 使用原生方式关闭 - 先移除 show 类触发过渡动画
+                modalElement.classList.remove('show');
+                
+                // 移除遮罩层的 show 类
+                const backdrop = document.querySelector('.modal-backdrop');
+                if (backdrop) {
+                    backdrop.classList.remove('show');
+                }
+                
+                // 等待过渡动画完成后再隐藏元素
+                setTimeout(() => {
+                    modalElement.style.display = 'none';
+                    modalElement.setAttribute('aria-hidden', 'true');
+                    modalElement.removeAttribute('aria-modal');
+                    modalElement.removeAttribute('role');
+                    
+                    // 移除遮罩层
+                    if (backdrop) {
+                        backdrop.remove();
+                    }
+                    
+                    // 恢复 body 样式
+                    document.body.classList.remove('modal-open');
+                    document.body.style.overflow = '';
+                    document.body.style.paddingRight = '';
+                }, 150); // Bootstrap 默认过渡时间
+            }
+            
+            // 清理定时器
+            if (modalRefreshTimer) clearInterval(modalRefreshTimer);
+            if (modalCountdownTimer) clearInterval(modalCountdownTimer);
+            modalRefreshTimer = null;
+            modalCountdownTimer = null;
+            currentDeviceCode = null;
+        }
+        
+        // 模态框关闭时清理定时器（Bootstrap 事件）
+        document.getElementById('deviceDetailModal').addEventListener('hidden.bs.modal', function() {
+            if (modalRefreshTimer) clearInterval(modalRefreshTimer);
+            if (modalCountdownTimer) clearInterval(modalCountdownTimer);
+            modalRefreshTimer = null;
+            modalCountdownTimer = null;
+            currentDeviceCode = null;
+            // 注意: 不销毁 Modal 实例,保持复用
+        });
+        
+        // 页面卸载时清除所有定时器
+        window.addEventListener('beforeunload', function() {
+            Object.values(deviceRefreshTimers).forEach(timer => clearInterval(timer));
+            Object.values(deviceCountdownTimers).forEach(timer => clearInterval(timer));
+            Object.values(deviceProgressTimers).forEach(timer => clearInterval(timer));
+            if (modalRefreshTimer) clearInterval(modalRefreshTimer);
+            if (modalCountdownTimer) clearInterval(modalCountdownTimer);
+            if (deptPieRefreshTimer) clearInterval(deptPieRefreshTimer);
+            if (deptPieCountdownTimer) clearInterval(deptPieCountdownTimer);
+            if (deptPieChartInstance) deptPieChartInstance.dispose();
+            if (deptFeeChartInstance) deptFeeChartInstance.dispose();
+            if (monthlyChartInstance) monthlyChartInstance.dispose();
+            if (projectChartInstance) projectChartInstance.dispose();
+        });
+        
+        // 窗口大小改变时调整图表尺寸
+        window.addEventListener('resize', function() {
+            if (deptPieChartInstance) deptPieChartInstance.resize();
+            if (deptFeeChartInstance) deptFeeChartInstance.resize();
+            if (monthlyChartInstance) monthlyChartInstance.resize();
+            if (projectChartInstance) projectChartInstance.resize();
+        });
+        
+        // ========== 像素粒子动画 ==========
+        const rand = (min, max) => {
+            return Math.random() * (max - min) + min;
+        }
+        
+        class Pixel {
+            constructor(x, y, color, speed, delay, delayHide, step, boundSize) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.speed = rand(0.1, 0.9) * speed;
+                this.size = 0;
+                this.sizeStep = rand(0, 0.5);
+                this.minSize = 0.5;
+                this.maxSizeAvailable = boundSize || 2;
+                this.maxSize = rand(this.minSize, this.maxSizeAvailable);
+                this.sizeDirection = 1;
+                this.delay = delay;
+                this.delayHide = delayHide;
+                this.counter = 0;
+                this.counterHide = 0;
+                this.counterStep = step;
+                this.isHidden = false;
+                this.isFlicking = false;
+            }
+            
+            draw(ctx) {
+                const centerOffset = this.maxSizeAvailable * 0.5 - this.size * 0.5;
+                ctx.fillStyle = this.color;
+                ctx.fillRect(
+                    this.x + centerOffset,
+                    this.y + centerOffset,
+                    this.size,
+                    this.size
+                );
+            }
+            
+            show() {
+                this.isHidden = false;
+                this.counterHide = 0;
+                if (this.counter <= this.delay) {
+                    this.counter += this.counterStep;
+                    return;
+                }
+                if (this.size >= this.maxSize) {
+                    this.isFlicking = true;
+                }
+                if (this.isFlicking) {
+                    this.flicking();
+                } else {
+                    this.size += this.sizeStep;
+                }
+            }
+            
+            hide() {
+                this.counter = 0;
+                if (this.counterHide <= this.delayHide) {
+                    this.counterHide += this.counterStep;
+                    if (this.isFlicking) {
+                        this.flicking();
+                    }
+                    return;
+                }
+                this.isFlicking = false;
+                if (this.size <= 0) {
+                    this.size = 0;
+                    this.isHidden = true;
+                    return;
+                } else {
+                    this.size -= 0.05;
+                }
+            }
+            
+            flicking() {
+                if (this.size >= this.maxSize) {
+                    this.sizeDirection = -1;
+                } else if (this.size <= this.minSize) {
+                    this.sizeDirection = 1;
+                }
+                this.size += this.sizeDirection * this.speed;
+            }
+        }
+        
+        const getDelay = (x, y, width, height, direction) => {
+            let dx = x - width * 0.5;
+            let dy = y - height;
+            if (direction) {
+                dy = y;
+            }
+            return Math.sqrt(dx ** 2 + dy ** 2);
+        }
+        
+        const initPixels = () => {
+            const h = Math.floor(rand(0, 360));
+            const colorsLen = 5;
+            const colors = Array.from({ length: colorsLen }, (_, index) => 
+                `hsl(${Math.floor(rand(h, h + (index + 1) * 10))} 100% ${rand(50, 100)}%)`
+            );
+            
+            const gap = 6;
+            const step = (pixelWidth + pixelHeight) * 0.005;
+            const speed = rand(0.008, 0.25);
+            const maxSize = Math.floor(gap * 0.5);
+            
+            pixels = [];
+            
+            for (let x = 0; x < pixelWidth; x += gap) {
+                for (let y = 0; y < pixelHeight; y += gap) {
+                    if (x + maxSize > pixelWidth || y + maxSize > pixelHeight) {
+                        continue;
+                    }
+                    const color = colors[Math.floor(Math.random() * colorsLen)];
+                    const delay = getDelay(x, y, pixelWidth, pixelHeight);
+                    const delayHide = getDelay(x, y, pixelWidth, pixelHeight);
+                    pixels.push(new Pixel(x, y, color, speed, delay, delayHide, step, maxSize));
+                }
+            }
+        }
+        
+        const animatePixels = () => {
+            pixelRequest = requestAnimationFrame(animatePixels);
+            
+            const now = performance.now();
+            const diff = now - (pixelLastTime || 0);
+            const interval = 1000 / 60;
+            
+            if (diff < interval) {
+                return;
+            }
+            
+            pixelLastTime = now - (diff % interval);
+            pixelCtx.clearRect(0, 0, pixelWidth, pixelHeight);
+            
+            if (pixelTicker >= pixelMaxTicker) {
+                pixelAnimationDirection = -1;
+            } else if (pixelTicker <= 0) {
+                pixelAnimationDirection = 1;
+            }
+            
+            let allHidden = true;
+            
+            pixels.forEach((pixel) => {
+                if (pixelAnimationDirection > 0) {
+                    pixel.show();
+                } else {
+                    pixel.hide();
+                    allHidden = allHidden && pixel.isHidden;
+                }
+                pixel.draw(pixelCtx);
+            });
+            
+            pixelTicker += pixelAnimationDirection;
+            
+            if (pixelAnimationDirection < 0 && allHidden) {
+                pixelTicker = 0;
+                // 每次消失后更换颜色
+                initPixels();
+            }
+        }
+        
+        const resizePixelCanvas = () => {
+            if (pixelRequest) {
+                cancelAnimationFrame(pixelRequest);
+            }
+            
+            const container = document.getElementById('pixelContainer');
+            if (!container) return;
+            
+            const rect = container.getBoundingClientRect();
+            pixelWidth = Math.floor(rect.width);
+            pixelHeight = Math.floor(rect.height);
+            
+            if (pixelCanvas) {
+                pixelCanvas.width = pixelWidth;
+                pixelCanvas.height = pixelHeight;
+            }
+            
+            initPixels();
+            pixelTicker = 0;
+            animatePixels();
+        }
+        
+        const initPixelAnimation = () => {
+            const container = document.getElementById('pixelContainer');
+            if (!container) return;
+            
+            pixelCanvas = document.createElement('canvas');
+            pixelCanvas.style.width = '100%';
+            pixelCanvas.style.height = '100%';
+            container.appendChild(pixelCanvas);
+            pixelCtx = pixelCanvas.getContext('2d');
+            
+            resizePixelCanvas();
+            
+            // 监听容器大小变化
+            new ResizeObserver(resizePixelCanvas).observe(container);
+        }
+        // ========== 像素粒子动画结束 ==========
+    </script>
+</body>
+</html>

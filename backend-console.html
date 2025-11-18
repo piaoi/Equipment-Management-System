@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="zh-cn">
+<head>
+    <meta charset="UTF-8">
+    <title>设备控制台</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="./bootstrap.min.css" rel="stylesheet">
+    <script src="./config.js"></script>
+    <style>
+        body { background: #f8f9fa; }
+        .device-card { margin-bottom: 1.5rem; }
+    </style>
+</head>
+<body>
+<div class="container-fluid p-0" style="height:100vh;overflow:hidden;">
+    <h2 class="mb-4" style="position:sticky;top:0;z-index:10;background:#f8f9fa;">设备控制台</h2>
+    <div class="d-flex align-items-center mb-2" style="gap:12px;padding:8px 12px;">
+        <button id="save-config-btn" class="btn btn-success btn-sm">保存配置</button>
+        <button id="meta-btn" class="btn btn-secondary btn-sm">基础数据维护</button>
+        <button id="refresh-status-btn" class="btn btn-info btn-sm" onclick="syncExperimentStatusFromDB()">🔄 刷新状态</button>
+        <span id="save-status" class="text-muted"></span>
+        <span id="sync-status" class="text-muted ms-auto">自动同步: 每60秒</span>
+    </div>
+    <div id="devices-area" style="height:calc(100vh - 110px);overflow-y:auto;"></div>
+</div>
+<script>
+const DEVICES_JSON_URL = "devices.json";
+let currentConfig = {};
+let configDirty = false;
+let deviceCodesList = [];
+let progressTimer = null;
+
+async function fetchDeviceConfig() {
+    // 加载设备配置
+    currentConfig = await fetch(DEVICES_JSON_URL)
+        .then(resp => resp.json())
+        .catch(() => ({}));
+
+    // 加载基础数据
+    let dbData = await fetch(`${API_BASE_URL}/load_db`)
+        .then(resp => resp.json())
+        .catch(() => ({models: [], projects: [], departments: []}));
+
+    currentConfig._meta = dbData;
+    
+    // 🔄 新增：加载所有设备的实验状态
+    try {
+        const experimentsResp = await fetch(`${API_BASE_URL}/experiment/status_all`);
+        if (experimentsResp.ok) {
+            const experimentsData = await experimentsResp.json();
+            console.log('📊 加载实验状态数据:', experimentsData);
+            
+            // 将实验状态合并到设备配置中
+            if (experimentsData.experiments) {
+                for (const [deviceCode, expStatus] of Object.entries(experimentsData.experiments)) {
+                    if (currentConfig[deviceCode] && expStatus.has_experiment) {
+                        // 恢复实验状态到前端配置
+                        currentConfig[deviceCode].start_time = expStatus.start_time;
+                        currentConfig[deviceCode].plan_end_time = expStatus.plan_end_time;
+                        currentConfig[deviceCode].end_time = expStatus.actual_end_time;
+                        currentConfig[deviceCode].model = expStatus.experiment_model;
+                        currentConfig[deviceCode].experiment_project = expStatus.experiment_project; // 🆕 恢复实验项目
+                        currentConfig[deviceCode].department = expStatus.experiment_dept;
+                        currentConfig[deviceCode].remarks = expStatus.remarks || '';
+                        currentConfig[deviceCode]._running = expStatus.is_running;
+                        
+                        // 🆕 强化记录ID获取逻辑：支持多种可能的字段名
+                        const recordId = expStatus.record_id || expStatus.id || expStatus.experiment_id;
+                        const recordIdStr = recordId ? String(recordId) : null;
+                        currentConfig[deviceCode]._recordId = recordIdStr;
+                        
+                        // 恢复持续时间信息
+                        if (expStatus.duration_seconds > 0) {
+                            currentConfig[deviceCode].duration_seconds = expStatus.duration_seconds;
+                        }
+                        
+                        // 对于正在进行的实验，不使用数据库的静态百分比，而是让前端实时计算
+                        // 只有结束的实验才使用数据库中的最终完成度
+                        const recordIdText = recordIdStr ? ` (记录ID: ${recordIdStr})` : '';
+                        const durationText = expStatus.duration_seconds > 0 ? 
+                            ` (持续: ${formatDuration(expStatus.duration_seconds)})` : '';
+                        
+                        // 🆕 根据完成度判断结束类型：完成度不是100%就是手动结束
+                        let endTypeLabel = '';
+                        if (!expStatus.is_running) {
+                            if (expStatus.completion_percentage < 99.5) {  // 考虑浮点数误差，99.5%以上算完成
+                                endTypeLabel = ' 【手动结束】';
+                            }
+                        }
+                        
+                        currentConfig[deviceCode]._experimentStatus = expStatus.is_running 
+                            ? `实验进行中${recordIdText}`
+                            : `实验已结束 (${expStatus.completion_percentage.toFixed(1)}%)${recordIdText}${durationText}${endTypeLabel}`;
+                    }
+                }
+            }
+        }
+    } catch (error) {
+        console.warn('⚠️ 加载实验状态失败，将使用默认配置:', error);
+        if (error.message && error.message.includes('404')) {
+            console.warn('💡 提示：API路由不存在，可能需要重启Python应用以加载新的API路由');
+            alert('⚠️ 注意：实验状态同步功能需要重启Python应用才能生效。\n当前将使用本地配置，部分功能可能受限。');
+        }
+    }
+    
+    return currentConfig;
+}
+
+
+function updateDeviceInterval(code, value) {
+    value = parseInt(value) || 5;
+    if (!currentConfig[code]) currentConfig[code] = {};
+    currentConfig[code].interval = value;
+    configDirty = true;
+    document.getElementById('save-status').textContent = '未保存的修改';
+}
+
+// 尝试发送到后端保存；若失败则触发下载保存
+function saveConfig() {
+    // 📋 更新所有设备的完整配置信息到当前配置中
+    for (const code of deviceCodesList) {
+        // 保存备注信息
+        const remarksElement = document.getElementById('remarks-' + code);
+        if (remarksElement) {
+            updateDeviceRemarks(code, remarksElement.value);
+        }
+        
+        // 💾 保存刷新时间间隔
+        const intervalElement = document.getElementById('interval-input-' + code);
+        if (intervalElement) {
+            const intervalValue = parseInt(intervalElement.value) || 5;
+            if (!currentConfig[code]) currentConfig[code] = {};
+            currentConfig[code].interval = intervalValue;
+            console.log(`✅ 保存设备 ${code} 刷新间隔: ${intervalValue}秒`);
+        }
+        
+        // 保存机型、项目和部门选择
+        const modelElement = document.getElementById('model-' + code);
+        const projectElement = document.getElementById('project-' + code);
+        const deptElement = document.getElementById('dept-' + code);
+        
+        console.log(`🔍 设备 ${code} - 项目下拉框值:`, projectElement ? projectElement.value : 'undefined');
+        
+        if (modelElement && modelElement.value) {
+            if (!currentConfig[code]) currentConfig[code] = {};
+            currentConfig[code].model = modelElement.value;
+            console.log(`  ✅ 保存机型: ${modelElement.value}`);
+        }
+        if (projectElement && projectElement.value) {
+            if (!currentConfig[code]) currentConfig[code] = {};
+            currentConfig[code].experiment_project = projectElement.value;
+            console.log(`  ✅ 保存项目: ${projectElement.value} -> experiment_project`);
+        }
+        if (deptElement && deptElement.value) {
+            if (!currentConfig[code]) currentConfig[code] = {};
+            currentConfig[code].department = deptElement.value;
+            console.log(`  ✅ 保存部门: ${deptElement.value}`);
+        }
+    }
+
+    // 🚫 准备设备配置数据（排除_meta字段，避免保存到devices.json）
+    const deviceConfigToSave = {};
+    for (const [key, value] of Object.entries(currentConfig)) {
+        if (key !== '_meta') { // 排除_meta字段
+            deviceConfigToSave[key] = value;
+        }
+    }
+
+    // 📊 准备基础数据（从currentConfig._meta获取，而不是从页面DOM获取）
+    const dbData = {
+        models: (currentConfig._meta && currentConfig._meta.models) || [],
+        projects: (currentConfig._meta && currentConfig._meta.projects) || [],
+        departments: (currentConfig._meta && currentConfig._meta.departments) || []
+    };
+
+    console.log('💾 准备保存设备配置:', deviceConfigToSave);
+    console.log('📊 准备保存基础数据:', dbData);
+
+    // 1️⃣ 保存设备配置（不包含_meta）
+    fetch(`${API_BASE_URL}/save_devices`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(deviceConfigToSave)
+    })
+    .then(r => r.json())
+    .then(r => {
+        console.log("✅ 设备配置已保存:", r);
+        configDirty = false;
+        document.getElementById('save-status').textContent = '配置已保存';
+    })
+    .catch(e => console.error("❌ 保存 devices.json 失败:", e));
+
+    // 2️⃣ 保存基础数据（db.json）
+    // 如果 dbData 为空，则先询问用户，避免误覆盖
+    const dbSeemsEmpty = (!dbData.models || dbData.models.length === 0) && (!dbData.projects || dbData.projects.length === 0) && (!dbData.departments || dbData.departments.length === 0);
+    if (dbSeemsEmpty) {
+        const ok = confirm('检测到基础数据为空，是否仍然写入 db.json？\n\n建议使用 "基础数据维护" 按钮编辑后再保存。');
+        if (!ok) {
+            console.warn('用户取消了空的 db.json 写入。');
+        } else {
+            fetch(`${API_BASE_URL}/save_db`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(dbData)
+            })
+            .then(r => r.json())
+            .then(r => console.log("✅ 基础数据已保存:", r))
+            .catch(e => console.error("❌ 保存 db.json 失败:", e));
+        }
+    } else {
+        fetch(`${API_BASE_URL}/save_db`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(dbData)
+        })
+        .then(r => r.json())
+        .then(r => console.log("✅ 基础数据已保存:", r))
+        .catch(e => console.error("❌ 保存 db.json 失败:", e));
+    }
+}
+
+
+// 启动实验与结束实验前端逻辑（会尝试调用后端接口，否则仅在前端显示）
+async function startExperiment(code) {
+    // 需要先设置计划结束时间
+    const plan = document.getElementById('planend-' + code).value;
+    if (!plan) return alert('请先设置计划结束时间，然后再开始实验');
+    // 必填校验：实验机型、实验项目和需求部门
+    const model = document.getElementById('model-' + code).value;
+    const project = document.getElementById('project-' + code).value;
+    const dept = document.getElementById('dept-' + code).value;
+    if (!model) return alert('请先选择实验机型（必填）');
+    if (!project) return alert('请先选择实验项目（必填）');
+    if (!dept) return alert('请先选择实验需求部门（必填）');
+    let t = document.getElementById('starttime-' + code).value;
+    if (!t) {
+        // 如果未选择开始时间，使用当前时间并填充控件
+        const now = new Date();
+        t = formatDateToLocalInput(now);
+        document.getElementById('starttime-' + code).value = t;
+    }
+    
+    // 🆕 时间设置验证：防止在时间异常时开始实验
+    const startDate = parseLocalDateString(t);
+    const planDate = parseLocalDateString(plan);
+    const timeErrors = validateTimeSettings(startDate, planDate, null);
+    if (timeErrors.length > 0) {
+        alert(`无法开始实验，时间设置异常：\n\n${timeErrors.join('\n')}\n\n请修正时间设置后再试。`);
+        return; // 阻止实验开始
+    }
+    
+    // 💾 保存实验开始记录到数据库
+    try {
+        // 获取当前输入的备注信息（仅使用用户手动输入的备注）
+        const remarksElement = document.getElementById('remarks-' + code);
+        const userRemarks = remarksElement ? remarksElement.value.trim() : '';
+        // 🚫 移除自动生成的系统备注，只使用用户手动填写的备注
+        const finalRemarks = userRemarks; // 不再自动添加时间信息
+        
+        const experimentData = {
+            device_code: code,
+            model: model,
+            project: project,
+            dept: dept,
+            start_time: t,
+            plan_end_time: plan,
+            remarks: finalRemarks
+        };
+        
+        console.log('📩 保存实验开始记录:', experimentData);
+        
+        const response = await fetch(`${API_BASE_URL}/experiment/start`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(experimentData)
+        });
+        
+        const result = await response.json();
+        
+        if (response.ok) {
+            console.log('✅ 实验开始记录已保存到数据库:', result);
+            // 在页面显示状态
+            const status = document.getElementById('exp-status-' + code);
+            if (status) {
+                status.textContent = `实验已开始：${t} (记录ID: ${result.record_id})`;
+                status.className = 'mb-2 text-success fw-bold'; // 运行中状态用绿色粗体
+            }
+            
+            // 🆕 保存记录ID到配置中，供后续状态更新使用
+            const recordId = result.record_id || result.id || result.experiment_id;
+            const recordIdStr = recordId ? String(recordId) : null;
+            if (recordIdStr) {
+                if (!currentConfig[code]) currentConfig[code] = {};
+                currentConfig[code]._recordId = recordIdStr;
+                console.log(`✅ 记录ID ${recordIdStr} 已保存到设备 ${code} 配置中`);
+            } else {
+                console.warn(`⚠️ 设备 ${code} 未获取到记录ID:`, result);
+            }
+        } else {
+            console.error('❌ 保存实验记录失败:', result);
+            alert(`保存实验记录失败: ${result.error || '未知错误'}`);
+            return; // 如果数据库保存失败，不继续执行
+        }
+    } catch (e) {
+        console.error('❌ 保存实验记录异常:', e);
+        alert('保存实验记录失败，请检查网络连接和数据库配置');
+        return; // 如果保存失败，不继续执行
+    }
+    
+    // 保存到配置
+    if (!currentConfig[code]) currentConfig[code] = {};
+    currentConfig[code].start_time = t;
+    currentConfig[code].plan_end_time = plan;
+    currentConfig[code].model = model;
+    currentConfig[code].experiment_project = project; // 🆕 保存项目到配置
+    currentConfig[code].department = dept;
+    // 标记为运行中（用于自动结束判断）
+    currentConfig[code]._running = true;
+    configDirty = true;
+    document.getElementById('save-status').textContent = '未保存的修改';
+    computeProgress(code);
+}
+
+async function endExperiment(code, isAutoEnd = false) {
+    // 结束实验使用当前时间（local input 格式）
+    const now = new Date();
+    const t = formatDateToLocalInput(now);
+    // 先计算持续时间和完成百分比用于数据库保存
+    let durationSeconds = 0;
+    let completionPercentage = 0;
+    
+    try {
+        let startVal = '';
+        const startInputElem = document.getElementById('starttime-' + code);
+        if (startInputElem && startInputElem.value) startVal = startInputElem.value;
+        else if (currentConfig[code] && currentConfig[code].start_time) startVal = currentConfig[code].start_time;
+
+        let planVal = '';
+        const planInputElem = document.getElementById('planend-' + code);
+        if (planInputElem && planInputElem.value) planVal = planInputElem.value;
+        else if (currentConfig[code] && currentConfig[code].plan_end_time) planVal = currentConfig[code].plan_end_time;
+
+        const normalize = s => (typeof s === 'string' ? s.replace('T', ' ') : s);
+
+        if (startVal) {
+            const startDate = new Date(normalize(startVal));
+            const endDate = new Date(normalize(t));
+            
+            if (!isNaN(startDate.getTime()) && !isNaN(endDate.getTime())) {
+                const durMs = endDate - startDate;
+                durationSeconds = Math.floor(durMs / 1000);
+                
+                // 计算完成百分比
+                if (planVal) {
+                    const planDate = new Date(normalize(planVal));
+                    if (!isNaN(planDate.getTime())) {
+                        const totalPlannedMs = planDate - startDate;
+                        if (totalPlannedMs > 0) {
+                            completionPercentage = Math.min(100, Math.max(0, (durMs / totalPlannedMs) * 100));
+                        }
+                    }
+                }
+            }
+        }
+    } catch (err) {
+        console.error('计算实验时间失败:', err);
+    }
+
+    // 💾 保存实验结束记录到数据库
+    let result = null;
+    try {
+        // 🆕 获取记录ID用于UPDATE操作
+        const recordId = currentConfig[code] && currentConfig[code]._recordId;
+        
+        const endData = {
+            device_code: code,
+            record_id: recordId, // 🆕 添加记录ID，确保后端能正确UPDATE
+            end_time: t,
+            completion_percentage: Math.round(completionPercentage * 100) / 100,
+            duration_seconds: durationSeconds,
+            duration_text: formatDuration(durationSeconds), // 🆕 添加格式化的持续时间文本
+            is_auto_ended: isAutoEnd ? 'Y' : 'N', // 🆕 添加自动结束标识
+            status: 'COMPLETED'
+        };
+        
+        const response = await fetch(`${API_BASE_URL}/experiment/end`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(endData)
+        });
+        
+        result = await response.json();
+        
+        if (response.ok) {
+            // 保存返回的记录ID
+            const recordId = result.record_id || result.id || result.experiment_id;
+            const recordIdStr = recordId ? String(recordId) : null;
+            if (recordIdStr) {
+                if (!currentConfig[code]) currentConfig[code] = {};
+                currentConfig[code]._recordId = recordIdStr;
+            }
+        }
+    } catch (e) {
+        console.error('❌ 保存实验结束记录异常:', e);
+    }
+    
+    // 🆕 更新状态显示（在API调用完成后）
+    const status = document.getElementById('exp-status-' + code);
+    if (status) {
+        // 检查是否为手动结束（实验未到计划结束时间）
+        let isManualEnd = false;
+        try {
+            const planInput = document.getElementById('planend-' + code);
+            const planVal = planInput ? planInput.value : (currentConfig[code] && currentConfig[code].plan_end_time);
+            if (planVal) {
+                const planDate = new Date(planVal.replace('T', ' '));
+                const currentTime = new Date();
+                if (currentTime < planDate) {
+                    isManualEnd = true;
+                }
+            }
+        } catch (err) {
+            console.error('检查手动结束状态失败:', err);
+        }
+        
+        // 获取记录ID和持续时间
+        const recordId = currentConfig[code] && currentConfig[code]._recordId;
+        const recordIdText = recordId ? ` (记录ID: ${recordId})` : '';
+        const durationText = durationSeconds > 0 ? ` (持续: ${formatDuration(durationSeconds)})` : '';
+        
+        // 判断逻辑：完成度不是100%就是手动结束
+        const finalIsManual = (Math.round(completionPercentage) < 100);
+        const finalEndTypeText = finalIsManual ? ' 【手动结束】' : '';
+        
+        // 设置状态文本和样式
+        status.textContent = `实验已结束 (完成度 ${Math.round(completionPercentage)}%)${recordIdText}${durationText}${finalEndTypeText}`;
+        status.className = finalIsManual ? 'mb-2 text-danger fw-bold' : 'mb-2 text-info';
+        
+        // 保存状态到 currentConfig 以便持久化
+        if (!currentConfig[code]) currentConfig[code] = {};
+        currentConfig[code]._experimentStatus = status.textContent;
+    }
+
+    // 填充结束时间输入并保存
+    const endInput = document.getElementById('endtime-' + code);
+    if (endInput) endInput.value = t;
+
+    if (!currentConfig[code]) currentConfig[code] = {};
+    currentConfig[code].end_time = t;
+    currentConfig[code].duration_seconds = durationSeconds; // 💾 保存持续时间（秒）
+
+    // 标记已结束（用于停止进度更新）
+    currentConfig[code]._running = false;
+
+    configDirty = true;
+    document.getElementById('save-status').textContent = '未保存的修改';
+
+    computeProgress(code);
+    
+    // 显示重新实验按钮（实验结束后）
+    const restartBtn = document.getElementById('restartbtn-' + code);
+    if (restartBtn) {
+        restartBtn.style.display = 'inline-block';
+    }
+}
+
+// 🆕 确认结束实验（添加弹窗确认）
+async function confirmEndExperiment(code) {
+    // 检查实验是否正在进行
+    const isRunning = currentConfig[code] && currentConfig[code]._running;
+    if (!isRunning) {
+        alert('实验尚未开始或已经结束');
+        return;
+    }
+    
+    // 检查是否为提前结束
+    let isEarlyEnd = false;
+    let remainingTime = '';
+    try {
+        const planInput = document.getElementById('planend-' + code);
+        const planVal = planInput ? planInput.value : (currentConfig[code] && currentConfig[code].plan_end_time);
+        if (planVal) {
+            const planDate = new Date(planVal.replace('T', ' '));
+            const currentTime = new Date();
+            if (currentTime < planDate) {
+                isEarlyEnd = true;
+                const remainMs = planDate - currentTime;
+                const hours = Math.floor(remainMs / (3600 * 1000));
+                const mins = Math.floor((remainMs % (3600 * 1000)) / (60 * 1000));
+                remainingTime = `${hours}小时${mins}分钟`;
+            }
+        }
+    } catch (err) {
+        console.error('检查计划结束时间失败:', err);
+    }
+    
+    // 弹窗确认
+    let confirmMessage = `确认要结束设备 ${code} 的实验吗？`;
+    if (isEarlyEnd) {
+        confirmMessage = `⚠️ 提前结束实验确认\n\n设备: ${code}\n距离计划结束还有: ${remainingTime}\n\n确认要提前结束实验吗？\n（此操作将标记为"手动结束"）`;
+    }
+    
+    const userConfirmed = confirm(confirmMessage);
+    if (userConfirmed) {
+        // 用户确认后调用原来的结束实验函数（手动结束）
+        await endExperiment(code, false);
+        console.log(`✅ 用户确认${isEarlyEnd ? '提前' : '正常'}结束实验: ${code}`);
+    } else {
+        console.log(`❌ 用户取消结束实验: ${code}`);
+    }
+}
+
+// 🆕 重新实验功能
+async function restartExperiment(code) {
+    const userConfirmed = confirm(`确认要重新开始设备 ${code} 的实验吗？\n\n此操作将清除当前的实验数据：\n• 开始时间\n• 结束时间\n• 实验状态\n• 进度记录\n• 备注信息\n• 记录ID\n\n只保留计划结束时间、机型、项目和部门选择。\n每次实验闭环都是全新开始。`);
+    
+    if (!userConfirmed) {
+        console.log(`❌ 用户取消重新实验: ${code}`);
+        return;
+    }
+    
+    try {
+        // 清除前端实验数据
+        if (currentConfig[code]) {
+            // 只保留计划结束时间、机型、项目和部门，备注要清空（每次实验闭环都是新空白）
+            const planEndTime = currentConfig[code].plan_end_time;
+            const model = currentConfig[code].model;
+            const project = currentConfig[code].experiment_project;
+            const department = currentConfig[code].department;
+            
+            // 清除实验相关数据（包括备注）
+            delete currentConfig[code].start_time;
+            delete currentConfig[code].end_time;
+            delete currentConfig[code]._running;
+            delete currentConfig[code]._experimentStatus;
+            delete currentConfig[code].remarks; // 🆕 清除备注，确保每次实验都是新空白
+            delete currentConfig[code]._recordId; // 🆕 清除记录ID，新实验会生成新ID
+            delete currentConfig[code].duration_seconds; // 🆕 清除持续时间，新实验重新计算
+            
+            // 恢复保留的数据（不包括备注）
+            if (planEndTime) currentConfig[code].plan_end_time = planEndTime;
+            if (model) currentConfig[code].model = model;
+            if (project) currentConfig[code].experiment_project = project;
+            if (department) currentConfig[code].department = department;
+        }
+        
+        // 清除页面上的时间输入和备注输入
+        const startInput = document.getElementById('starttime-' + code);
+        const endInput = document.getElementById('endtime-' + code);
+        const remarksInput = document.getElementById('remarks-' + code);
+        if (startInput) startInput.value = '';
+        if (endInput) endInput.value = '';
+        if (remarksInput) remarksInput.value = ''; // 🆕 清空备注输入框
+        
+        // 重置实验状态显示
+        const statusElement = document.getElementById('exp-status-' + code);
+        if (statusElement) {
+            statusElement.textContent = '准备重新实验';
+            statusElement.className = 'mb-2 text-secondary';
+        }
+        
+        // 隐藏重新实验按钮
+        const restartBtn = document.getElementById('restartbtn-' + code);
+        if (restartBtn) {
+            restartBtn.style.display = 'none';
+        }
+        
+        // 重置进度条
+        const progBar = document.getElementById('progress-' + code);
+        const remainDiv = document.getElementById('remain-' + code);
+        if (progBar) {
+            progBar.style.width = '0%';
+            progBar.textContent = '0%';
+        }
+        if (remainDiv) {
+            remainDiv.textContent = '实验已重置，请重新设置开始时间';
+        }
+        
+        // 标记配置为脏状态
+        configDirty = true;
+        document.getElementById('save-status').textContent = '未保存的修改';
+        
+        // 重新计算进度显示
+        computeProgress(code);
+        
+        console.log(`✅ 设备 ${code} 实验数据已重置`);
+        alert(`设备 ${code} 的实验数据已清除，可以重新开始实验了！`);
+        
+    } catch (error) {
+        console.error(`❌ 重置设备 ${code} 实验数据失败:`, error);
+        alert(`重置实验数据失败: ${error.message}`);
+    }
+}
+
+
+async function renderDevices() {
+    const area = document.getElementById('devices-area');
+    area.innerHTML = '';
+    const config = await fetchDeviceConfig();
+    // 🚫 过滤掉_meta字段，只获取真正的设备代码
+    const codes = Object.keys(config).filter(key => key !== '_meta');
+    if (!codes.length) {
+        area.innerHTML = '<div class="alert alert-warning">未获取到设备列表</div>';
+        return;
+    }
+    deviceCodesList = codes;
+    for (const code of codes) {
+        const dev = config[code];
+        let interval = dev.interval || 5;
+        let cardHtml = `<div class='card device-card'><div class='card-body'>`;
+        cardHtml += `<h5 class='card-title'>${code}</h5>`;
+        cardHtml += `<p><strong>IP:</strong> ${dev.ip || '-'} <strong>端口:</strong> ${dev.port || '-'}</p>`;
+        // 添加实验机型和需求部门下拉
+        const models = (currentConfig._meta && currentConfig._meta.models) || [];
+        const projects = (currentConfig._meta && currentConfig._meta.projects) || [];
+        const depts = (currentConfig._meta && currentConfig._meta.departments) || [];
+        const selectedModel = dev.model || '';
+        const selectedProject = dev.experiment_project || '';
+        const selectedDept = dev.department || '';
+        let modelOptions = `<option value="">-- 选择机型 --</option>`;
+        models.forEach(m=> { modelOptions += `<option value="${m}" ${m===selectedModel?'selected':''}>${m}</option>`; });
+        let projectOptions = `<option value="">-- 选择项目 --</option>`;
+        projects.forEach(p=> { 
+            // 🆕 兼容字符串和对象格式
+            const projectName = (typeof p === 'string') ? p : (p.name || '');
+            const projectDisplay = (typeof p === 'object' && p.fee) ? `${projectName} (${p.fee}${p.unit || '元/H'})` : projectName;
+            projectOptions += `<option value="${projectName}" ${projectName===selectedProject?'selected':''}>${projectDisplay}</option>`;
+        });
+        let deptOptions = `<option value="">-- 选择部门 --</option>`;
+        depts.forEach(d=> { deptOptions += `<option value="${d}" ${d===selectedDept?'selected':''}>${d}</option>`; });
+
+        cardHtml += `<div class='mb-2'>
+            <label class='form-label'>刷新时间(秒):</label>
+            <input id='interval-input-${code}' type='number' min='1' value='${interval}' class='form-control form-control-sm d-inline-block' style='width:80px;' onchange='updateDeviceInterval("${code}", this.value)'>
+            <button class='btn btn-primary btn-sm ms-2' onclick='startExperiment("${code}")'>开始实验</button>
+            <input id='starttime-${code}' type='datetime-local' class='form-control form-control-sm d-inline-block ms-2' style='width:220px;' onchange='onTimeChange("${code}")'>
+            <button id='endbtn-${code}' class='btn btn-danger btn-sm ms-2' onclick='confirmEndExperiment("${code}")'>结束实验</button>
+            <input id='endtime-${code}' type='datetime-local' class='form-control form-control-sm d-inline-block ms-2' style='width:220px;' onchange='onTimeChange("${code}")'>
+            <button id='restartbtn-${code}' class='btn btn-warning btn-sm ms-2' onclick='restartExperiment("${code}")' style='display:none;'>重新实验</button>
+            <label class='form-label ms-2'>计划结束时间</label>
+            <input id='planend-${code}' type='datetime-local' class='form-control form-control-sm d-inline-block ms-2' style='width:220px;' onchange='onTimeChange("${code}")'>
+        </div>`;
+        // 机型和部门下拉
+        cardHtml += `<div class='mb-2'>
+            <label class='form-label me-2'>实验机型 <span style='color:red'>*</span>:</label>
+            <select id='model-${code}' class='form-select form-select-sm d-inline-block' style='width:200px;border-color:red;' onchange='updateDeviceMetaSelection("${code}", "model", this.value)'>${modelOptions}</select>
+            <label class='form-label ms-3 me-2'>实验项目 <span style='color:red'>*</span>:</label>
+            <select id='project-${code}' class='form-select form-select-sm d-inline-block' style='width:200px;border-color:red;' onchange='updateDeviceMetaSelection("${code}", "project", this.value)'>${projectOptions}</select>
+            <label class='form-label ms-3 me-2'>实验需求部门 <span style='color:red'>*</span>:</label>
+            <select id='dept-${code}' class='form-select form-select-sm d-inline-block' style='width:200px;border-color:red;' onchange='updateDeviceMetaSelection("${code}", "department", this.value)'>${deptOptions}</select>
+        </div>`;
+        cardHtml += `<div id='exp-status-${code}' class='mb-2 text-info'>${dev._experimentStatus || ''}</div>`;
+        // 备注输入框
+        const currentRemarks = dev.remarks || '';
+        cardHtml += `<div class='mb-2'>
+            <label class='form-label'>实验备注：</label>
+            <div class='input-group'>
+                <textarea id='remarks-${code}' class='form-control form-control-sm' rows='2' placeholder='请输入实验备注信息...' onchange='updateDeviceRemarks("${code}", this.value)'>${currentRemarks}</textarea>
+                <button id='save-remarks-btn-${code}' class='btn btn-outline-primary btn-sm' onclick='saveRemarksToDatabase("${code}")' title='保存备注到数据库'>💾</button>
+            </div>
+        </div>`;
+    cardHtml += `<div class='mb-2'>进度：<div class='progress' style='height:14px;'><div id='progress-${code}' class='progress-bar' role='progressbar' style='width:0%'>0%</div></div></div>`;
+    cardHtml += `<div id='remain-${code}' class='text-muted mb-2'></div>`;
+        cardHtml += `<div><strong>协议:</strong> ${dev.protocol || '-'}</div>`;
+        cardHtml += `</div></div>`;
+        area.innerHTML += cardHtml;
+    }
+    // // 绑定保存按钮
+    // document.getElementById('save-config-btn').addEventListener('click', saveConfig);
+    // // 绑定基础数据维护按钮
+    // document.getElementById('meta-btn').addEventListener('click', openMetaModal);
+    // 初始化时间输入与进度显示（如果配置已有时间则填充）
+    for (const code of codes) {
+        const dev = config[code];
+        
+        // 恢复时间输入框
+        if (dev.start_time) {
+            const startInput = document.getElementById('starttime-' + code);
+            if (startInput) startInput.value = dev.start_time;
+        }
+        if (dev.end_time) {
+            const endInput = document.getElementById('endtime-' + code);
+            if (endInput) endInput.value = dev.end_time;
+        }
+        if (dev.plan_end_time) {
+            const planInput = document.getElementById('planend-' + code);
+            if (planInput) planInput.value = dev.plan_end_time;
+        }
+        
+        // 恢复机型和部门选择
+        if (dev.model) {
+            const modelSelect = document.getElementById('model-' + code);
+            if (modelSelect) modelSelect.value = dev.model;
+        }
+        if (dev.experiment_project) {
+            const projectSelect = document.getElementById('project-' + code);
+            if (projectSelect) projectSelect.value = dev.experiment_project;
+        }
+        if (dev.department) {
+            const deptSelect = document.getElementById('dept-' + code);
+            if (deptSelect) deptSelect.value = dev.department;
+        }
+        
+        // 恢复备注信息
+        if (dev.remarks && document.getElementById('remarks-' + code)) {
+            document.getElementById('remarks-' + code).value = dev.remarks;
+        }
+        
+        // 恢复实验状态显示
+        if (dev._experimentStatus) {
+            const statusElement = document.getElementById('exp-status-' + code);
+            if (statusElement) {
+                statusElement.textContent = dev._experimentStatus;
+                const isManualEnd = dev._experimentStatus.includes('【手动结束】');
+                if (dev._running) {
+                    statusElement.className = 'mb-2 text-success fw-bold';
+                } else {
+                    statusElement.className = isManualEnd ? 'mb-2 text-danger fw-bold' : 'mb-2 text-info';
+                }
+            }
+        }
+        
+        // 计算并显示进度
+        computeProgress(code);
+        
+        // 🆕 初始化开始实验按钮状态
+        updateStartButtonState(code);
+        
+        // 检查是否需要显示重新实验按钮（实验已结束且有结束时间）
+        if (dev.end_time && !dev._running) {
+            const restartBtn = document.getElementById('restartbtn-' + code);
+            if (restartBtn) {
+                restartBtn.style.display = 'inline-block';
+            }
+        }
+    }
+    // 启动每秒进度刷新
+    if (progressTimer) clearInterval(progressTimer);
+    progressTimer = setInterval(() => {
+        for (const c of deviceCodesList) computeProgress(c);
+    }, 1000);
+
+    // 🔄 启动定时同步实验状态（每60秒从数据库同步一次）
+    if (window.syncTimer) clearInterval(window.syncTimer);
+    window.syncTimer = setInterval(async () => {
+        await syncExperimentStatusFromDB();
+    }, 60000); // 60秒同步一次
+}
+
+// 🔄 新增：从数据库同步实验状态
+async function syncExperimentStatusFromDB() {
+    try {
+        const response = await fetch(`${API_BASE_URL}/experiment/status_all`);
+        if (!response.ok) {
+            if (response.status === 404) {
+                console.warn('🔄 同步跳过：API路由不存在 (需要重启Python应用)');
+                return;
+            }
+            console.warn('🔄 同步失败:', response.status, response.statusText);
+            return;
+        }
+        
+        const data = await response.json();
+        console.log('🔄 定时同步实验状态:', data);
+        
+        if (data.experiments) {
+            for (const [deviceCode, expStatus] of Object.entries(data.experiments)) {
+                if (currentConfig[deviceCode] && expStatus.has_experiment) {
+                    // 更新状态但不覆盖用户正在编辑的内容
+                    const wasRunning = currentConfig[deviceCode]._running;
+                    const isNowRunning = expStatus.is_running;
+                    
+                    // 如果状态发生变化，更新显示
+                    if (wasRunning !== isNowRunning) {
+                        currentConfig[deviceCode]._running = isNowRunning;
+                        
+                        const statusElement = document.getElementById('exp-status-' + deviceCode);
+                        if (statusElement) {
+                            if (isNowRunning) {
+                                const recordId = expStatus.record_id || expStatus.id || expStatus.experiment_id;
+                                const recordIdText = recordId ? ` (记录ID: ${String(recordId)})` : '';
+                                statusElement.textContent = `实验进行中${recordIdText}`;
+                                statusElement.className = 'mb-2 text-success fw-bold';
+                                currentConfig[deviceCode]._experimentStatus = `实验进行中${recordIdText}`;
+                            } else {
+                                const recordId = expStatus.record_id || expStatus.id || expStatus.experiment_id;
+                                const recordIdText = recordId ? ` (记录ID: ${String(recordId)})` : '';
+                                const durationText = expStatus.duration_seconds > 0 ? 
+                                    ` (持续: ${formatDuration(expStatus.duration_seconds)})` : '';
+                                
+                                // 根据完成度判断结束类型：完成度不是100%就是手动结束
+                                const isManualEnded = (expStatus.completion_percentage < 99.5);
+                                const endTypeLabel = isManualEnded ? ' 【手动结束】' : '';
+                                
+                                statusElement.textContent = `实验已结束 (${expStatus.completion_percentage.toFixed(1)}%)${recordIdText}${durationText}${endTypeLabel}`;
+                                statusElement.className = isManualEnded ? 'mb-2 text-danger fw-bold' : 'mb-2 text-info';
+                                currentConfig[deviceCode]._experimentStatus = statusElement.textContent;
+                                
+                                // 同步结束时间和持续时间
+                                if (expStatus.actual_end_time) {
+                                    const endInput = document.getElementById('endtime-' + deviceCode);
+                                    if (endInput && !endInput.value) {
+                                        endInput.value = expStatus.actual_end_time;
+                                        currentConfig[deviceCode].end_time = expStatus.actual_end_time;
+                                    }
+                                }
+                                if (expStatus.duration_seconds > 0) {
+                                    currentConfig[deviceCode].duration_seconds = expStatus.duration_seconds;
+                                }
+                            }
+                        }
+                    }
+                    
+                    // 同步备注到内存配置
+                    if (expStatus.remarks && expStatus.remarks !== currentConfig[deviceCode].remarks) {
+                        currentConfig[deviceCode].remarks = expStatus.remarks;
+                    }
+                }
+            }
+        }
+    } catch (error) {
+        console.warn('⚠️ 同步实验状态失败:', error);
+    }
+}
+
+// 更新设备的机型/部门选择
+function updateDeviceMetaSelection(code, field, value) {
+    if (!currentConfig[code]) currentConfig[code] = {};
+    // 🔧 将 project 映射为 experiment_project，与数据库字段名保持一致
+    const actualField = (field === 'project') ? 'experiment_project' : field;
+    console.log(`🔄 updateDeviceMetaSelection - 设备: ${code}, 字段: ${field} -> ${actualField}, 值: ${value}`);
+    if (value) currentConfig[code][actualField] = value; else delete currentConfig[code][actualField];
+    console.log(`   当前配置:`, currentConfig[code]);
+    configDirty = true;
+    document.getElementById('save-status').textContent = '未保存的修改';
+}
+
+// 更新设备备注信息
+function updateDeviceRemarks(code, value) {
+    if (!currentConfig[code]) currentConfig[code] = {};
+    currentConfig[code].remarks = value || '';
+    configDirty = true;
+    document.getElementById('save-status').textContent = '未保存的修改';
+}
+
+// 保存备注到数据库
+async function saveRemarksToDatabase(code) {
+    try {
+        const remarksElement = document.getElementById('remarks-' + code);
+        if (!remarksElement) {
+            console.error('❌ 未找到备注输入框元素:', 'remarks-' + code);
+            alert('页面元素错误，请刷新页面重试');
+            return;
+        }
+        
+        const remarks = remarksElement.value.trim();
+        
+        if (!remarks) {
+            alert('请先输入备注内容');
+            return;
+        }
+        
+        console.log('📩 保存备注到数据库:', { device_code: code, remarks: remarks });
+        
+        const response = await fetch(`${API_BASE_URL}/experiment/update_remarks`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                device_code: code,
+                remarks: remarks
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (response.ok) {
+            console.log('✅ 备注已保存到数据库:', result);
+            
+            // 更新本地配置
+            updateDeviceRemarks(code, remarks);
+            
+            // 临时显示保存成功提示 - 使用更安全的方式
+            try {
+                const saveBtn = document.getElementById(`save-remarks-btn-${code}`);
+                
+                if (saveBtn) {
+                    const originalText = saveBtn.innerHTML;
+                    const originalClass = saveBtn.className;
+                    
+                    saveBtn.innerHTML = '✅';
+                    saveBtn.className = 'btn btn-success btn-sm';
+                    
+                    setTimeout(() => {
+                        if (saveBtn && document.getElementById(`save-remarks-btn-${code}`)) {  // 再次检查按钮是否存在
+                            saveBtn.innerHTML = originalText;
+                            saveBtn.className = originalClass;
+                        }
+                    }, 2000);
+                } else {
+                    // 如果找不到按钮，使用弹窗提示
+                    console.warn('⚠️ 未找到保存按钮，使用弹窗提示');
+                    alert('✅ 备注保存成功！');
+                }
+            } catch (uiError) {
+                // UI更新失败不影响核心功能，只是提示用户
+                console.warn('⚠️ UI更新失败，但数据已保存:', uiError);
+                alert('✅ 备注保存成功！');
+            }
+        } else {
+            console.error('❌ 保存备注失败:', result);
+            alert(`保存备注失败: ${result.error || '未知错误'}`);
+        }
+    } catch (e) {
+        console.error('❌ 保存备注异常:', e);
+        alert('保存备注失败，请检查网络连接');
+    }
+}
+
+// 基础数据维护 modal（修正版：meta-save 触发 save_db 写入后端）
+function openMetaModal() {
+    if (!currentConfig._meta) currentConfig._meta = { models: [], projects: [], departments: [] };
+
+    // 创建背景遮罩
+    let backdrop = document.getElementById('meta-backdrop');
+    if (backdrop) backdrop.remove();
+    
+    backdrop = document.createElement('div');
+    backdrop.id = 'meta-backdrop';
+    backdrop.style = `
+        position:fixed;top:0;left:0;width:100%;height:100%;
+        background:rgba(0,0,0,0.5);
+        backdrop-filter:blur(4px);
+        z-index:9998;
+    `;
+    document.body.appendChild(backdrop);
+    
+    let modal = document.getElementById('meta-modal');
+    if (modal) modal.remove(); // 防止重复生成
+
+    modal = document.createElement('div');
+    modal.id = 'meta-modal';
+    modal.style = `
+        position:fixed;left:50%;top:50%;
+        transform:translate(-50%,-50%);
+        background:#fff;padding:24px;
+        border:1px solid #ccc;z-index:9999;
+        max-width:1200px;width:95%;
+        max-height:85vh;
+        overflow-y:auto;
+        border-radius:8px;
+        box-shadow:0 10px 40px rgba(0,0,0,0.3);
+    `;
+
+    modal.innerHTML = `
+        <h5>基础数据维护 <button id='meta-close' class='btn-close float-end'></button></h5>
+        <div class='row'>
+          <div class='col'>
+            <label class='form-label'>实验机型</label>
+            <div id='meta-models'></div>
+            <div class='input-group mt-2'>
+              <input id='new-model' class='form-control form-control-sm'>
+              <button id='add-model' class='btn btn-sm btn-primary'>添加</button>
+            </div>
+          </div>
+          <div class='col'>
+            <label class='form-label'>实验项目</label>
+            <div id='meta-projects'></div>
+            <div class='input-group mt-2'>
+              <input id='new-project' class='form-control form-control-sm' placeholder='项目名称'>
+              <input id='new-project-fee' type='number' class='form-control form-control-sm' placeholder='费用' style='max-width:100px;'>
+              <button id='add-project' class='btn btn-sm btn-primary'>添加</button>
+            </div>
+          </div>
+          <div class='col'>
+            <label class='form-label'>实验需求部门</label>
+            <div id='meta-depts'></div>
+            <div class='input-group mt-2'>
+              <input id='new-dept' class='form-control form-control-sm'>
+              <button id='add-dept' class='btn btn-sm btn-primary'>添加</button>
+            </div>
+          </div>
+        </div>
+        <div class='mt-3 text-end'>
+            <button id='meta-save' class='btn btn-success btn-sm'>保存</button>
+            <button id='meta-cancel' class='btn btn-secondary btn-sm'>关闭</button>
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    // ====== 按钮事件绑定 ======
+    const closeModal = () => {
+        modal.remove();
+        if (backdrop) backdrop.remove();
+    };
+    
+    document.getElementById('meta-close').addEventListener('click', closeModal);
+    document.getElementById('meta-cancel').addEventListener('click', closeModal);
+    backdrop.addEventListener('click', closeModal); // 点击背景关闭
+
+    document.getElementById('add-model').addEventListener('click', ()=> {
+        const v = document.getElementById('new-model').value.trim();
+        if (!v) return;
+        currentConfig._meta.models.push(v);
+        renderMetaLists();
+        document.getElementById('new-model').value='';
+    });
+
+    document.getElementById('add-project').addEventListener('click', ()=> {
+        const name = document.getElementById('new-project').value.trim();
+        const feeInput = document.getElementById('new-project-fee').value.trim();
+        if (!name) return;
+        
+        const fee = feeInput ? parseFloat(feeInput) : 0;
+        if (!currentConfig._meta.projects) currentConfig._meta.projects = []; // 🆕 确保数组存在
+        
+        // 🆕 支持对象格式
+        currentConfig._meta.projects.push({
+            name: name,
+            fee: fee,
+            unit: '元/H'
+        });
+        
+        renderMetaLists();
+        document.getElementById('new-project').value='';
+        document.getElementById('new-project-fee').value='';
+    });
+
+    document.getElementById('add-dept').addEventListener('click', ()=> {
+        const v = document.getElementById('new-dept').value.trim();
+        if (!v) return;
+        currentConfig._meta.departments.push(v);
+        renderMetaLists();
+        document.getElementById('new-dept').value='';
+    });
+
+    // ✅ 点击保存：发送到 Flask 后端 /save_db
+    document.getElementById('meta-save').addEventListener('click', async ()=> {
+        try {
+            const payload = {
+                models: currentConfig._meta.models || [],
+                projects: currentConfig._meta.projects || [],
+                departments: currentConfig._meta.departments || []
+            };
+
+            // 如果基础数据似乎为空，先提示用户确认，避免误清空
+            const seemsEmpty = (!payload.models || payload.models.length === 0) && (!payload.projects || payload.projects.length === 0) && (!payload.departments || payload.departments.length === 0);
+            if (seemsEmpty) {
+                if (!confirm('检测到基础数据为空，这可能会覆盖现有的 db.json 内容。是否继续保存？\n\n选择“确定”继续保存（可能保留已有数据），选择“取消”放弃保存。')) {
+                    return; // 用户取消
+                }
+            }
+
+            console.log("📩 [前端] 保存基础数据到后端:", payload);
+
+            const resp = await fetch(`${API_BASE_URL}/save_db`, {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(payload)
+            });
+            const resData = await resp.json();
+            console.log("✅ /save_db 返回:", resData);
+
+            alert("✅ 基础数据已保存成功！");
+            closeModal();
+            configDirty = false;
+            await renderDevices(); // 立即刷新下拉框
+        } catch (err) {
+            console.error("❌ 保存基础数据失败:", err);
+            alert("❌ 保存失败，请检查控制台或后端。");
+        }
+    });
+
+    renderMetaLists();
+}
+
+
+
+function renderMetaLists() {
+    const modelsDiv = document.getElementById('meta-models');
+    const projectsDiv = document.getElementById('meta-projects');
+    const deptsDiv = document.getElementById('meta-depts');
+    modelsDiv.innerHTML = ''; projectsDiv.innerHTML = ''; deptsDiv.innerHTML = '';
+    (currentConfig._meta.models||[]).forEach((m, idx) => {
+        const row = document.createElement('div'); row.className='d-flex align-items-center mb-1'; row.innerHTML = `<div class='flex-grow-1'>${m}</div><button class='btn btn-sm btn-danger ms-2'>删除</button>`;
+        row.querySelector('button').addEventListener('click', ()=> { currentConfig._meta.models.splice(idx,1); renderMetaLists(); });
+        modelsDiv.appendChild(row);
+    });
+    (currentConfig._meta.projects||[]).forEach((p, idx) => {
+        // 🆕 支持字符串和对象两种格式
+        let displayText = '';
+        let projectName = '';
+        
+        if (typeof p === 'string') {
+            displayText = p;
+            projectName = p;
+        } else if (typeof p === 'object' && p.name) {
+            projectName = p.name;
+            const fee = p.fee || 0;
+            const unit = p.unit || '元/H';
+            displayText = `${projectName} - ${fee} ${unit}`;
+        }
+        
+        const row = document.createElement('div'); 
+        row.className='d-flex align-items-center mb-1'; 
+        row.innerHTML = `
+            <div class='flex-grow-1'>${displayText}</div>
+            <button class='btn btn-sm btn-warning ms-2 edit-btn'>编辑</button>
+            <button class='btn btn-sm btn-danger ms-2 del-btn'>删除</button>
+        `;
+        
+        // 编辑按钮
+        row.querySelector('.edit-btn').addEventListener('click', ()=> {
+            const newName = prompt('修改项目名称:', projectName);
+            if (newName === null) return;
+            
+            const currentFee = (typeof p === 'object' && p.fee) ? p.fee : 0;
+            const newFeeStr = prompt('修改费用 (元/H):', currentFee);
+            if (newFeeStr === null) return;
+            
+            const newFee = parseFloat(newFeeStr) || 0;
+            
+            // 更新为对象格式
+            currentConfig._meta.projects[idx] = {
+                name: newName.trim() || projectName,
+                fee: newFee,
+                unit: '元/H'
+            };
+            renderMetaLists();
+        });
+        
+        // 删除按钮
+        row.querySelector('.del-btn').addEventListener('click', ()=> { 
+            currentConfig._meta.projects.splice(idx,1); 
+            renderMetaLists(); 
+        });
+        
+        projectsDiv.appendChild(row);
+    });
+    (currentConfig._meta.departments||[]).forEach((d, idx) => {
+        const row = document.createElement('div'); row.className='d-flex align-items-center mb-1'; row.innerHTML = `<div class='flex-grow-1'>${d}</div><button class='btn btn-sm btn-danger ms-2'>删除</button>`;
+        row.querySelector('button').addEventListener('click', ()=> { currentConfig._meta.departments.splice(idx,1); renderMetaLists(); });
+        deptsDiv.appendChild(row);
+    });
+}
+
+/**
+ * 格式化持续时间为可读的天时分秒格式
+ * @param {number} durationSeconds - 持续时间（秒）
+ * @returns {string} 格式化的持续时间文本
+ */
+function formatDuration(durationSeconds) {
+    if (!durationSeconds || durationSeconds <= 0) {
+        return '0秒';
+    }
+    
+    const days = Math.floor(durationSeconds / (24 * 3600));
+    const hours = Math.floor((durationSeconds % (24 * 3600)) / 3600);
+    const mins = Math.floor((durationSeconds % 3600) / 60);
+    const secs = durationSeconds % 60;
+    
+    const parts = [];
+    if (days > 0) parts.push(`${days}天`);
+    if (hours > 0) parts.push(`${hours}时`);
+    if (mins > 0) parts.push(`${mins}分`);
+    if (secs > 0) parts.push(`${secs}秒`);
+    
+    return parts.length > 0 ? parts.join(' ') : '0秒';
+}
+
+/**
+ * 验证时间设置的合理性
+ */
+function validateTimeSettings(startDate, planDate, endDate) {
+    const errors = [];
+    
+    if (startDate && planDate && startDate >= planDate) {
+        errors.push('开始时间不能晚于或等于计划结束时间');
+    }
+    
+    if (startDate && endDate && endDate < startDate) {
+        errors.push('结束时间不能早于开始时间');
+    }
+    
+    if (endDate && planDate && endDate > planDate) {
+        errors.push('实际结束时间超出了计划结束时间');
+    }
+    
+    return errors;
+}
+
+/**
+ * 将 "YYYY-MM-DDTHH:MM[:SS]" 或 "YYYY-MM-DD HH:MM[:SS]" 等格式解析为本地 Date 对象。
+ * 返回 Date 对象，解析失败返回 null。
+ */
+function parseLocalDateString(s) {
+    if (!s || typeof s !== 'string') return null;
+    // 支持 "2025-10-18T15:30:05" 或 "2025-10-18 15:30:05" 或 "2025-10-18T15:30"
+    const m = s.match(/^(\d{4})-(\d{2})-(\d{2})[T\s](\d{2}):(\d{2})(?::(\d{2}))?$/);
+    if (!m) return null;
+    const year = parseInt(m[1], 10);
+    const month = parseInt(m[2], 10) - 1; // JS 月份从0开始
+    const day = parseInt(m[3], 10);
+    const hour = parseInt(m[4], 10);
+    const minute = parseInt(m[5], 10);
+    const second = m[6] ? parseInt(m[6], 10) : 0;
+    return new Date(year, month, day, hour, minute, second);
+}
+
+
+function formatDateToLocalInput(d) {
+    // 返回 yyyy-MM-ddTHH:mm:ss （带秒，便于精确计算）
+    const pad = n => n.toString().padStart(2, '0');
+    const yyyy = d.getFullYear();
+    const MM = pad(d.getMonth() + 1);
+    const dd = pad(d.getDate());
+    const hh = pad(d.getHours());
+    const mm = pad(d.getMinutes());
+    const ss = pad(d.getSeconds());
+    return `${yyyy}-${MM}-${dd}T${hh}:${mm}:${ss}`;
+}
+
+function onTimeChange(code) {
+    const s = document.getElementById('starttime-' + code).value;
+    const e = document.getElementById('endtime-' + code).value;
+    const p = document.getElementById('planend-' + code).value;
+    if (!currentConfig[code]) currentConfig[code] = {};
+    if (s) currentConfig[code].start_time = s; else delete currentConfig[code].start_time;
+    if (e) currentConfig[code].end_time = e; else delete currentConfig[code].end_time;
+    if (p) currentConfig[code].plan_end_time = p; else delete currentConfig[code].plan_end_time;
+    configDirty = true;
+    document.getElementById('save-status').textContent = '未保存的修改';
+    
+    // 🆕 验证时间设置并控制开始实验按钮状态
+    updateStartButtonState(code);
+    
+    computeProgress(code);
+}
+
+// 🆕 新增：根据时间验证结果控制开始实验按钮状态
+function updateStartButtonState(code) {
+    const startInput = document.getElementById('starttime-' + code);
+    const planInput = document.getElementById('planend-' + code);
+    const startBtn = document.querySelector(`button[onclick="startExperiment('${code}')"]`);
+    
+    if (!startBtn) return; // 如果按钮不存在则跳过
+    
+    // 获取时间值
+    const startTime = startInput ? startInput.value : '';
+    const planTime = planInput ? planInput.value : '';
+    
+    // 验证时间设置
+    const startDate = parseLocalDateString(startTime);
+    const planDate = parseLocalDateString(planTime);
+    const timeErrors = validateTimeSettings(startDate, planDate, null);
+    
+    if (timeErrors.length > 0) {
+        // 时间设置异常：禁用按钮并改变样式
+        startBtn.disabled = true;
+        startBtn.classList.remove('btn-primary');
+        startBtn.classList.add('btn-secondary');
+        startBtn.title = `时间设置异常：${timeErrors[0]}`;
+        startBtn.textContent = '时间异常';
+    } else {
+        // 时间设置正常：启用按钮并恢复样式
+        startBtn.disabled = false;
+        startBtn.classList.remove('btn-secondary');
+        startBtn.classList.add('btn-primary');
+        startBtn.title = '';
+        startBtn.textContent = '开始实验';
+    }
+}
+
+
+function computeProgress(code) {
+    const startElem = document.getElementById('starttime-' + code);
+    const endElem = document.getElementById('endtime-' + code);
+    const planElem = document.getElementById('planend-' + code);
+
+    // 若元素未渲染完成，则直接跳过
+    if (!startElem || !endElem || !planElem) return;
+
+    const sVal = startElem.value;
+    const eVal = endElem.value;
+    const pVal = planElem.value;
+
+    const progBar = document.getElementById('progress-' + code);
+    const remainDiv = document.getElementById('remain-' + code);
+    if (!progBar || !remainDiv) return;
+
+    // 新增：未选机型或部门时仅提示
+    const model = document.getElementById('model-' + code).value;
+    const dept = document.getElementById('dept-' + code).value;
+    if (!model || !dept) {
+        progBar.style.width = '0%';
+        progBar.textContent = '0%';
+        remainDiv.textContent = '请先选择实验机型和实验需求部门';
+        return;
+    }
+
+    // 解析时间为本地 Date
+    const startDate = parseLocalDateString(sVal || (currentConfig[code] && currentConfig[code].start_time) || "");
+    const endDate = parseLocalDateString(eVal || (currentConfig[code] && currentConfig[code].end_time) || "");
+    const planDate = parseLocalDateString(pVal || (currentConfig[code] && currentConfig[code].plan_end_time) || "");
+
+    // 调试信息（仅在控制台显示，不影响用户界面）
+    const debugInfo = {
+        device: code,
+        startTime: startDate ? startDate.toLocaleString() : 'null',
+        planTime: planDate ? planDate.toLocaleString() : 'null',
+        endTime: endDate ? endDate.toLocaleString() : 'null',
+        isRunning: currentConfig[code] && currentConfig[code]._running,
+        currentTime: new Date().toLocaleString()
+    };
+    // 仅在需要调试时取消注释下一行
+    // console.log(`🔍 进度计算 [${code}]:`, debugInfo);
+
+    // 如果没有计划结束时间，直接清空
+    if (!planDate) {
+        progBar.style.width = '0%';
+        progBar.textContent = '0%';
+        remainDiv.textContent = '请设置计划结束时间';
+        return;
+    }
+
+    // 验证时间设置的合理性
+    const timeErrors = validateTimeSettings(startDate, planDate, endDate);
+    if (timeErrors.length > 0) {
+        progBar.style.width = '0%';
+        progBar.textContent = '⚠️';
+        remainDiv.textContent = '时间设置异常: ' + timeErrors[0];
+        return;
+    }
+
+    // 若实验已结束，按 endDate 保留真实比例
+    if (currentConfig[code] && currentConfig[code]._running === false && endDate) {
+        if (startDate) {
+            const total = planDate - startDate;
+            const done = endDate - startDate;
+            let percent = 0;
+            if (total > 0) {
+                percent = Math.max(0, Math.min(100, Math.round((done / total) * 100)));
+            } else {
+                // 如果计划时间无效，按完成状态显示100%
+                percent = 100;
+            }
+            progBar.style.width = percent + '%';
+            progBar.textContent = percent + '%';
+        } else {
+            progBar.style.width = '100%';
+            progBar.textContent = '100%';
+        }
+        remainDiv.textContent = '实验已结束';
+        
+        // 显示重新实验按钮
+        const restartBtn = document.getElementById('restartbtn-' + code);
+        if (restartBtn) {
+            restartBtn.style.display = 'inline-block';
+        }
+        return;
+    }
+
+    // 检查实验是否真正开始运行
+    const isExperimentRunning = currentConfig[code] && currentConfig[code]._running;
+    const now = new Date();
+    
+    if (isExperimentRunning && startDate) {
+        // 实验正在运行：按当前时间计算进度
+        const total = planDate - startDate;
+        const done = now - startDate;
+        let percent = 0;
+        
+        if (total > 0 && done >= 0) {
+            // 正常情况：按时间比例计算
+            percent = Math.max(0, Math.min(100, Math.round((done / total) * 100)));
+        } else if (done < 0) {
+            // 开始时间在未来：进度为0
+            percent = 0;
+        } else {
+            // 计划时间异常：显示警告
+            percent = 0;
+            remainDiv.textContent = '计划时间设置异常，请检查';
+            progBar.style.width = percent + '%';
+            progBar.textContent = percent + '%';
+            return;
+        }
+        
+        progBar.style.width = percent + '%';
+        progBar.textContent = percent + '%';
+
+        // 🆕 实时更新状态文本（包括当前进度百分比和记录ID）
+        const statusElement = document.getElementById('exp-status-' + code);
+        if (statusElement) {
+            // 获取记录ID
+            const recordId = currentConfig[code] && currentConfig[code]._recordId;
+            const recordIdText = recordId ? ` (记录ID: ${recordId})` : '';
+            
+            statusElement.textContent = `实验进行中 (${percent}%)${recordIdText}`;
+            statusElement.className = 'mb-2 text-success fw-bold';
+        }
+
+        const remainMs = planDate - now;
+        if (remainMs <= 0) {
+            remainDiv.textContent = '已到计划结束时间';
+            if (!currentConfig[code].end_time) {
+                endExperiment(code, true); // 🆕 传入true表示自动结束
+            }
+        } else {
+            const days = Math.floor(remainMs / (24 * 3600 * 1000));
+            const hours = Math.floor((remainMs % (24 * 3600 * 1000)) / (3600 * 1000));
+            const mins = Math.floor((remainMs % (3600 * 1000)) / (60 * 1000));
+            const secs = Math.floor((remainMs % (60 * 1000)) / 1000);
+            
+            // 🆕 计算已经持续的时间
+            const elapsedMs = now - startDate;
+            const elapsedSeconds = Math.floor(elapsedMs / 1000);
+            const elapsedText = elapsedSeconds > 0 ? ` | 已持续: ${formatDuration(elapsedSeconds)}` : '';
+            
+            remainDiv.textContent = `实验进行中，剩余 ${days}天 ${hours}小时 ${mins}分 ${secs}秒${elapsedText}`;
+        }
+    } else {
+        // 实验未开始：显示准备状态
+        progBar.style.width = '0%';
+        progBar.textContent = '0%';
+        
+        if (startDate) {
+            // 已设置开始时间但未开始实验
+            const startMs = startDate - now;
+            if (startMs > 0) {
+                // 开始时间在未来
+                const days = Math.floor(startMs / (24 * 3600 * 1000));
+                const hours = Math.floor((startMs % (24 * 3600 * 1000)) / (3600 * 1000));
+                const mins = Math.floor((startMs % (3600 * 1000)) / (60 * 1000));
+                const secs = Math.floor((startMs % (60 * 1000)) / 1000);
+                remainDiv.textContent = `等待开始实验，距离开始时间 ${days}天 ${hours}小时 ${mins}分 ${secs}秒`;
+            } else {
+                // 开始时间已过，但实验未开始
+                remainDiv.textContent = '实验尚未开始，请点击"开始实验"按钮';
+            }
+        } else {
+            // 未设置开始时间
+            const remainMs = planDate - now;
+            if (remainMs <= 0) {
+                remainDiv.textContent = '已到计划结束时间（实验未配置）';
+            } else {
+                const days = Math.floor(remainMs / (24 * 3600 * 1000));
+                const hours = Math.floor((remainMs % (24 * 3600 * 1000)) / (3600 * 1000));
+                const mins = Math.floor((remainMs % (3600 * 1000)) / (60 * 1000));
+                const secs = Math.floor((remainMs % (60 * 1000)) / 1000);
+                remainDiv.textContent = `请设置实验开始时间，距离计划结束 ${days}天 ${hours}小时 ${mins}分 ${secs}秒`;
+            }
+        }
+    }
+}
+
+
+
+
+// 页面加载完成后再初始化，确保按钮绑定存在
+window.addEventListener('DOMContentLoaded', () => {
+    console.log("✅ 页面已加载，初始化设备与按钮事件");
+
+    // 渲染设备列表
+    renderDevices();
+
+    // ======== 绑定按钮事件 ========
+    const saveBtn = document.getElementById('save-config-btn');
+    const metaBtn = document.getElementById('meta-btn');
+
+    if (saveBtn) {
+        saveBtn.addEventListener('click', async () => {
+            console.log("✅ saveConfig() 点击触发");
+            await saveConfig();
+        });
+    } else {
+        console.warn("⚠️ 未找到保存按钮 #save-config-btn");
+    }
+
+    if (metaBtn) {
+        metaBtn.addEventListener('click', openMetaModal);
+    } else {
+        console.warn("⚠️ 未找到基础数据维护按钮 #meta-btn");
+    }
+
+    // 页面卸载前如果有改动，提示用户保存
+    window.addEventListener('beforeunload', (e) => {
+        // 清理定时器
+        if (progressTimer) clearInterval(progressTimer);
+        if (window.syncTimer) clearInterval(window.syncTimer);
+        
+        if (configDirty) {
+            e.preventDefault();
+            e.returnValue = '';
+        }
+    });
+});
+
+</script>
+
+
+</body>
+</html>

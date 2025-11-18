@@ -1,0 +1,7 @@
+右键【在集成终端里打开】
+
+py打包命令 （C:\Python312\python.exe）
+
+ pyinstaller -F -w  设备监控-v8-AI.py
+ pyinstaller -F -w --onefile 设备监控-v8-AI.py
+ pyinstaller -F -w --add-binary "C:\Users\GSB-IT\AppData\Local\Programs\Python\Python310\*.dll;." --hidden-import cx_Oracle --hidden-import flask --hidden-import flask_cors --hidden-import tkinter 设备监控-v8-AI.py
