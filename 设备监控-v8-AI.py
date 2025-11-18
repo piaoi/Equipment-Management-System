@@ -11,6 +11,10 @@ import http.server
 import socketserver
 from io import StringIO
 import sys
+import logging
+from logging.handlers import TimedRotatingFileHandler
+from datetime import datetime, timedelta
+import shutil
 
 import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog, scrolledtext
@@ -36,6 +40,212 @@ DB_CONFIG = {
 
 # 默认示例配置
 default_devices = {}
+
+# ---------------------------
+# 日志管理系统
+# ---------------------------
+LOG_DIR = "logs"
+CURRENT_LOG_FILE = "current.log"
+
+class LogManager:
+    """日志管理器：支持分类日志、自动归档和定时清理"""
+    
+    def __init__(self):
+        # 创建日志目录
+        os.makedirs(LOG_DIR, exist_ok=True)
+        
+        # 配置不同类型的日志记录器
+        self.setup_loggers()
+        
+        # 启动定时清理任务
+        self.start_cleanup_scheduler()
+    
+    def setup_loggers(self):
+        """设置多个分类日志记录器"""
+        # 主日志格式
+        log_format = logging.Formatter(
+            '%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+            datefmt='%Y-%m-%d %H:%M:%S'
+        )
+        
+        # 1. 通用日志（所有操作）
+        self.general_logger = self._create_logger('general', 'general.log', log_format, logging.INFO)
+        
+        # 2. 错误日志（仅错误和严重错误）
+        self.error_logger = self._create_logger('error', 'error.log', log_format, logging.ERROR)
+        
+        # 3. HTTP请求日志
+        self.request_logger = self._create_logger('request', 'request.log', log_format, logging.INFO)
+        
+        # 4. 设备通信日志
+        self.device_logger = self._create_logger('device', 'device.log', log_format, logging.INFO)
+        
+        # 5. 数据库操作日志
+        self.db_logger = self._create_logger('database', 'database.log', log_format, logging.INFO)
+    
+    def _create_logger(self, name, filename, formatter, level):
+        """创建单个日志记录器"""
+        logger = logging.getLogger(name)
+        logger.setLevel(level)
+        
+        # 移除已有的处理器（避免重复）
+        logger.handlers.clear()
+        
+        # 文件处理器
+        file_path = os.path.join(LOG_DIR, filename)
+        file_handler = logging.FileHandler(file_path, encoding='utf-8')
+        file_handler.setFormatter(formatter)
+        logger.addHandler(file_handler)
+        
+        # 防止日志传播到root logger
+        logger.propagate = False
+        
+        return logger
+    
+    def log_general(self, message, level='info'):
+        """记录通用日志"""
+        if level == 'info':
+            self.general_logger.info(message)
+        elif level == 'warning':
+            self.general_logger.warning(message)
+        elif level == 'error':
+            self.general_logger.error(message)
+            self.error_logger.error(message)  # 同时记录到错误日志
+    
+    def log_request(self, method, path, status_code=None, error=None):
+        """记录HTTP请求"""
+        if error:
+            msg = f"{method} {path} - ERROR: {error}"
+            self.request_logger.error(msg)
+            self.error_logger.error(msg)
+        else:
+            msg = f"{method} {path} - {status_code or 'OK'}"
+            self.request_logger.info(msg)
+    
+    def log_device(self, device_code, action, result=None, error=None):
+        """记录设备通信"""
+        if error:
+            msg = f"设备 {device_code} - {action} - ERROR: {error}"
+            self.device_logger.error(msg)
+            self.error_logger.error(msg)
+        else:
+            msg = f"设备 {device_code} - {action} - {result or 'OK'}"
+            self.device_logger.info(msg)
+    
+    def log_database(self, operation, detail=None, error=None):
+        """记录数据库操作"""
+        if error:
+            msg = f"数据库 {operation} - ERROR: {error}"
+            self.db_logger.error(msg)
+            self.error_logger.error(msg)
+        else:
+            msg = f"数据库 {operation} - {detail or 'OK'}"
+            self.db_logger.info(msg)
+    
+    def archive_logs(self):
+        """归档当天日志到按日期命名的子目录"""
+        today = datetime.now().strftime('%Y-%m-%d')
+        archive_dir = os.path.join(LOG_DIR, today)
+        os.makedirs(archive_dir, exist_ok=True)
+        
+        # 获取所有日志文件
+        log_files = [f for f in os.listdir(LOG_DIR) if f.endswith('.log')]
+        
+        archived_count = 0
+        for log_file in log_files:
+            src_path = os.path.join(LOG_DIR, log_file)
+            
+            # 跳过目录
+            if os.path.isdir(src_path):
+                continue
+            
+            # 创建归档文件名（添加时间戳）
+            timestamp = datetime.now().strftime('%H%M%S')
+            name, ext = os.path.splitext(log_file)
+            archive_filename = f"{name}_{timestamp}{ext}"
+            dest_path = os.path.join(archive_dir, archive_filename)
+            
+            try:
+                # 复制文件到归档目录
+                shutil.copy2(src_path, dest_path)
+                # 清空原文件
+                open(src_path, 'w', encoding='utf-8').close()
+                archived_count += 1
+            except Exception as e:
+                self.log_general(f"归档日志文件失败 {log_file}: {e}", 'error')
+        
+        self.log_general(f"日志归档完成，共归档 {archived_count} 个文件到 {archive_dir}", 'info')
+        return archived_count
+    
+    def cleanup_old_archives(self, keep_days=30):
+        """清理超过指定天数的归档日志"""
+        if not os.path.exists(LOG_DIR):
+            return
+        
+        cutoff_date = datetime.now() - timedelta(days=keep_days)
+        deleted_count = 0
+        
+        for item in os.listdir(LOG_DIR):
+            item_path = os.path.join(LOG_DIR, item)
+            
+            # 只处理日期格式的目录（YYYY-MM-DD）
+            if os.path.isdir(item_path) and len(item) == 10 and item.count('-') == 2:
+                try:
+                    dir_date = datetime.strptime(item, '%Y-%m-%d')
+                    if dir_date < cutoff_date:
+                        shutil.rmtree(item_path)
+                        deleted_count += 1
+                        self.log_general(f"删除过期日志目录: {item}", 'info')
+                except ValueError:
+                    continue
+                except Exception as e:
+                    self.log_general(f"删除日志目录失败 {item}: {e}", 'error')
+        
+        if deleted_count > 0:
+            self.log_general(f"清理完成，删除 {deleted_count} 个过期日志目录", 'info')
+    
+    def daily_maintenance(self):
+        """每天12点执行的维护任务"""
+        self.log_general("开始执行每日日志维护任务", 'info')
+        
+        # 1. 归档当前日志
+        self.archive_logs()
+        
+        # 2. 清理30天前的归档
+        self.cleanup_old_archives(keep_days=30)
+        
+        self.log_general("每日日志维护任务完成", 'info')
+    
+    def start_cleanup_scheduler(self):
+        """启动定时清理调度器（每天12:00执行）"""
+        def schedule_worker():
+            while True:
+                now = datetime.now()
+                # 计算下一个12:00的时间
+                target = now.replace(hour=12, minute=0, second=0, microsecond=0)
+                if now >= target:
+                    # 如果已经过了今天12点，设置为明天12点
+                    target += timedelta(days=1)
+                
+                wait_seconds = (target - now).total_seconds()
+                
+                # 等待到目标时间
+                time.sleep(wait_seconds)
+                
+                # 执行维护任务
+                try:
+                    self.daily_maintenance()
+                except Exception as e:
+                    self.log_general(f"每日维护任务执行失败: {e}", 'error')
+        
+        # 在后台线程中运行调度器
+        scheduler_thread = threading.Thread(target=schedule_worker, daemon=True)
+        scheduler_thread.start()
+        
+        self.log_general("日志定时清理调度器已启动，每天12:00执行归档和清理", 'info')
+
+# 创建全局日志管理器实例
+log_manager = LogManager()
 
 def load_devices() -> Dict[str, Any]:
     """从 JSON 加载设备配置；若无文件则写入默认并返回默认"""
@@ -74,16 +284,22 @@ def send_modbus_command(ip: str, port: int, command_hex: str, timeout=3) -> str:
     try:
         cmd_bytes = bytes.fromhex(command_hex)
     except Exception as e:
-        return f"通信失败: 无效的hex命令 ({e})"
+        error_msg = f"通信失败: 无效的hex命令 ({e})"
+        log_manager.log_device(f"{ip}:{port}", "Modbus发送命令", error=str(e))
+        return error_msg
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
             s.settimeout(timeout)
             s.connect((ip, int(port)))
             s.sendall(cmd_bytes)
             data = s.recv(2048)
-            return binascii.hexlify(data).decode().upper()
+            response = binascii.hexlify(data).decode().upper()
+            log_manager.log_device(f"{ip}:{port}", f"Modbus命令成功: {command_hex[:20]}...", f"响应长度: {len(response)}")
+            return response
     except Exception as e:
-        return f"通信失败: {e}"
+        error_msg = f"通信失败: {e}"
+        log_manager.log_device(f"{ip}:{port}", "Modbus通信", error=str(e))
+        return error_msg
 
 
 
@@ -1163,9 +1379,13 @@ def send_sten_command(ip: str, port: int, cmd: str, timeout=3) -> str:
             payload = (cmd + "\r\n").encode()
             s.sendto(payload, target)
             data, _ = s.recvfrom(2048)
-            return data.decode(errors="ignore").strip()
+            response = data.decode(errors="ignore").strip()
+            log_manager.log_device(f"{ip}:{port}", f"STEN命令: {cmd}", f"响应: {response[:50]}...")
+            return response
     except Exception as e:
-        return f"通信失败: {e}"
+        error_msg = f"通信失败: {e}"
+        log_manager.log_device(f"{ip}:{port}", f"STEN命令: {cmd}", error=str(e))
+        return error_msg
 
 
 def parse_sten_response(protocol: str, response: str, unit: str, name: str) -> Dict[str, Any]:
@@ -1411,6 +1631,24 @@ if not os.path.exists("db.json"):
         json.dump({"models": [], "departments": []}, f, ensure_ascii=False, indent=2)
 
 CORS(app)
+
+# 添加请求日志中间件
+@app.before_request
+def log_request_info():
+    """记录每个请求的信息"""
+    log_manager.log_request(request.method, request.path)
+
+@app.after_request
+def log_response_info(response):
+    """记录响应状态"""
+    log_manager.log_request(request.method, request.path, response.status_code)
+    return response
+
+@app.errorhandler(Exception)
+def handle_exception(e):
+    """捕获并记录所有未处理的异常"""
+    log_manager.log_request(request.method, request.path, error=str(e))
+    return jsonify({"error": "服务器内部错误", "message": str(e)}), 500
 
 # 单设备批量执行接口
 @app.route("/<device_code>/run_all", methods=["GET"])
@@ -2249,9 +2487,12 @@ def get_oracle_connection():
             password=DB_CONFIG['password'],
             dsn=dsn
         )
+        log_manager.log_database("连接数据库", "连接成功")
         return connection
     except Exception as e:
-        print(f"Oracle数据库连接失败: {e}")
+        error_msg = f"Oracle数据库连接失败: {e}"
+        print(error_msg)
+        log_manager.log_database("连接数据库", error=str(e))
         return None
 
 def save_experiment_record(device_code, model, project, dept, start_time, plan_end_time, remarks="", plan_duration_seconds=0, plan_duration_text=""):
@@ -2307,10 +2548,13 @@ def save_experiment_record(device_code, model, project, dept, start_time, plan_e
         cursor.close()
         conn.close()
         
+        log_manager.log_database("插入实验记录", f"设备 {device_code}, 记录ID: {record_id}")
         return {"success": True, "record_id": record_id}
         
     except Exception as e:
-        print(f"保存实验记录失败: {e}")
+        error_msg = f"保存实验记录失败: {e}"
+        print(error_msg)
+        log_manager.log_database("插入实验记录", error=str(e))
         return {"error": str(e)}
 
 def update_experiment_end(device_code, end_time, completion_percentage=0, duration_seconds=0, status="COMPLETED", is_auto_ended="N", record_id=None, duration_text=""):
@@ -2379,10 +2623,13 @@ def update_experiment_end(device_code, end_time, completion_percentage=0, durati
         cursor.close()
         conn.close()
         
+        log_manager.log_database("更新实验结束记录", f"设备 {device_code}, 影响行数: {rows_affected}")
         return {"success": True, "rows_affected": rows_affected}
         
     except Exception as e:
-        print(f"更新实验结束记录失败: {e}")
+        error_msg = f"更新实验结束记录失败: {e}"
+        print(error_msg)
+        log_manager.log_database("更新实验结束记录", error=str(e))
         return {"error": str(e)}
 
 def update_experiment_remarks_db(device_code, remarks):
@@ -2700,9 +2947,13 @@ class UnifiedClientGUI:
         start_flask = start_flask_thread()
         time.sleep(0.2)  # 稍等 Flask 启动
         self.log(f"Flask API 已在后台启动: GET http://127.0.0.1:5000/<device_code>/run_all")
+        log_manager.log_general("Flask API服务启动完成")
         # 启动 HTTP 服务器
         start_http_server_thread(log_callback=self.log)
         time.sleep(0.1)  # 稍等 HTTP 服务器启动
+        log_manager.log_general("HTTP文件服务器启动完成")
+        self.log(f"📋 日志系统已启动，日志文件位于: {os.path.abspath(LOG_DIR)}")
+        self.log(f"⏰ 每天12:00自动归档日志，保留30天历史记录")
 
     def create_widgets(self):
         frm_top = tk.Frame(self.root)
@@ -2718,6 +2969,8 @@ class UnifiedClientGUI:
         tk.Button(frm_top, text="打开控制台网页", command=self.open_web_page).pack(side="left", padx=4)
         tk.Button(frm_top, text="打开设备看板网页", command=self.open_device_dashboard).pack(side="left", padx=4)
         tk.Button(frm_top, text="打开设备卡片看板", command=self.open_device_card_dashboard).pack(side="left", padx=4)
+        tk.Button(frm_top, text="归档日志", command=self.archive_logs_manually).pack(side="left", padx=8)
+        tk.Button(frm_top, text="打开日志目录", command=self.open_log_directory).pack(side="left", padx=4)
 
         # 设备表格
         cols = ("code", "protocol", "ip", "port", "cmd_count")
@@ -2740,8 +2993,11 @@ class UnifiedClientGUI:
 
     def log(self, msg: str):
         ts = time.strftime("%Y-%m-%d %H:%M:%S")
-        self.log_area.insert(tk.END, f"[{ts}] {msg}\n")
+        log_text = f"[{ts}] {msg}"
+        self.log_area.insert(tk.END, log_text + "\n")
         self.log_area.see(tk.END)
+        # 同时记录到文件日志
+        log_manager.log_general(msg)
 
     def refresh_device_table(self):
         # 清表并写入最新 devices
@@ -2983,6 +3239,39 @@ class UnifiedClientGUI:
         url = "http://127.0.0.1:8000/device-dashboard-ex.html"
         webbrowser.open(url)
         self.log(f"已在默认浏览器中打开: {url}")
+    
+    def archive_logs_manually(self):
+        """手动触发日志归档"""
+        try:
+            count = log_manager.archive_logs()
+            self.log(f"✅ 日志归档完成，共归档 {count} 个文件")
+            messagebox.showinfo("成功", f"日志已归档到 logs 目录\n共归档 {count} 个文件")
+        except Exception as e:
+            error_msg = f"归档日志失败: {e}"
+            self.log(f"❌ {error_msg}")
+            messagebox.showerror("错误", error_msg)
+    
+    def open_log_directory(self):
+        """打开日志目录"""
+        import subprocess
+        import sys
+        try:
+            log_path = os.path.abspath(LOG_DIR)
+            if not os.path.exists(log_path):
+                os.makedirs(log_path, exist_ok=True)
+            
+            if sys.platform == 'win32':
+                os.startfile(log_path)
+            elif sys.platform == 'darwin':  # macOS
+                subprocess.Popen(['open', log_path])
+            else:  # Linux
+                subprocess.Popen(['xdg-open', log_path])
+            
+            self.log(f"已打开日志目录: {log_path}")
+        except Exception as e:
+            error_msg = f"打开日志目录失败: {e}"
+            self.log(f"❌ {error_msg}")
+            messagebox.showerror("错误", error_msg)
 
 # ---------------------------
 # 程序入口

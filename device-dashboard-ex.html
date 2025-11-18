@@ -653,7 +653,7 @@
         <!-- 右侧设备卡片区域 - 1/3 -->
         <div class="right-panel">
             <div class="panel-header">
-                <h5>🖥️ 设备监控中···<br><small style="color: #94a3b8;">实时监控所有设备状态</small></h5>
+                <h5>🖥️ 设备监控中···<br><small style="color: #94a3b8;"><a href="backend-console.html" target="_blank" style="color: #94a3b8; text-decoration: none; cursor: pointer;">实时监控所有设备状态</a></small></h5>
                 <div id="pixelContainer"></div>
                 <!-- <div class="mt-2"> -->
                     <!-- <span id="lastUpdate" class="small" style="color: #60a5fa;"></span> -->
@@ -708,7 +708,8 @@
     <script src="./echarts.min.js"></script>
     <script>
         // ========== 配置参数 ==========
-        const DEPT_PIE_REFRESH_INTERVAL = 30; // 部门饼图刷新间隔（秒）
+        const DEPT_PIE_REFRESH_INTERVAL = 600; // 部门饼图刷新间隔（秒）
+        // const DEVICE_DETAIL_REFRESH_INTERVAL = 25; // 设备详情页面刷新间隔默认值（秒）
         // ========== 配置参数结束 ==========
         
         let currentDeviceCode = null;
@@ -2363,7 +2364,7 @@
                 modalCountdownTimer = null;
             }
             
-            const detailInterval = deviceDetailIntervals[deviceCode] || 60; // 读取detail_interval配置，默认10秒
+            const detailInterval = deviceDetailIntervals[deviceCode] || DEVICE_DETAIL_REFRESH_INTERVAL; // 读取detail_interval配置，默认使用配置参数
             
             // console.log(`设备 ${deviceCode} 详细页面间隔配置:`, deviceDetailIntervals[deviceCode]);
             // console.log(`最终使用的详细页面刷新间隔: ${detailInterval}秒`);
@@ -2403,7 +2404,7 @@
         function refreshDeviceDetail() {
             if (currentDeviceCode) {
                 loadDeviceDetail(currentDeviceCode);
-                modalCountdown = deviceDetailIntervals[currentDeviceCode] || 10;
+                modalCountdown = deviceDetailIntervals[currentDeviceCode] || DEVICE_DETAIL_REFRESH_INTERVAL;
             }
         }
 

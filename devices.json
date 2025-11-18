@@ -113,7 +113,7 @@
     "plan_end_time": "2025-10-28T16:38:00",
     "model": "A-003",
     "department": "生产中心",
-    "interval": 10000,
+    "interval": 3600,
     "_recordId": "108",
     "start_time": "2025-10-28T10:06:48",
     "_running": false,
@@ -121,7 +121,8 @@
     "end_time": "2025-10-28T16:38:31",
     "duration_seconds": 23503,
     "remarks": "",
-    "experiment_project": "高低温实验"
+    "experiment_project": "高低温实验",
+    "detail_interval": 100
   },
   "CFQ-A02": {
     "device_code": "CFQ-A02",
@@ -237,8 +238,8 @@
     "plan_end_time": "2025-11-19T12:05:00",
     "model": "删除测试-机型",
     "department": "信息部",
-    "interval": 1000,
-    "detail_interval": 15,
+    "interval": 3700,
+    "detail_interval": 110,
     "remarks": "",
     "start_time": "2025-11-13T08:30:06",
     "end_time": null,
@@ -368,9 +369,10 @@
     "remarks": "",
     "end_time": "2025-11-14T15:08:48",
     "_experimentStatus": "实验已结束 (100.0%) (记录ID: 117) (持续: 7时 3分 26秒)",
-    "interval": 10002,
+    "interval": 3800,
     "duration_seconds": 25406,
-    "experiment_project": "A1"
+    "experiment_project": "A1",
+    "detail_interval": 120
   },
   "GWS-B01": {
     "device_code": "GWS-B01",
@@ -518,9 +520,10 @@
     "_running": false,
     "_recordId": "105",
     "_experimentStatus": "实验已结束 (0.1%) (记录ID: 105) (持续: 5秒) 【手动结束】",
-    "interval": 9998,
+    "interval": 3900,
     "duration_seconds": 5,
-    "experiment_project": "冷热冲击实验"
+    "experiment_project": "冷热冲击实验",
+    "detail_interval": 10
   },
   "GWS-B02": {
     "device_code": "GWS-B02",
@@ -660,7 +663,7 @@
       }
     ],
     "remarks": "",
-    "interval": 1000,
+    "interval": 4100,
     "plan_end_time": "2025-10-28T20:39:00",
     "model": "CC",
     "department": "AAAAA",
@@ -670,7 +673,8 @@
     "_experimentStatus": "实验已结束 (100.0%) (记录ID: 106) (持续: 10时 35分 25秒)",
     "end_time": "2025-10-28T20:39:31",
     "duration_seconds": 38125,
-    "experiment_project": "高低温实验"
+    "experiment_project": "高低温实验",
+    "detail_interval": 140
   },
   "GWS-B03": {
     "device_code": "GWS-B03",
@@ -810,7 +814,8 @@
       }
     ],
     "remarks": "",
-    "interval": 9997
+    "interval": 4200,
+    "detail_interval": 150
   },
   "GWS-B04": {
     "device_code": "GWS-B04",
@@ -950,7 +955,7 @@
       }
     ],
     "remarks": "",
-    "interval": 9996,
+    "interval": 4300,
     "start_time": "2025-10-29T09:54:33",
     "plan_end_time": "2025-10-30T10:16:00",
     "end_time": "2025-10-30T17:15:55",
@@ -960,7 +965,8 @@
     "_running": false,
     "_recordId": "112",
     "duration_seconds": 112882,
-    "_experimentStatus": "实验已结束 (100.0%) (记录ID: 112) (持续: 1天 7时 21分 22秒)"
+    "_experimentStatus": "实验已结束 (100.0%) (记录ID: 112) (持续: 1天 7时 21分 22秒)",
+    "detail_interval": 160
   },
   "GWS-B05": {
     "device_code": "GWS-B05",
@@ -1100,7 +1106,8 @@
       }
     ],
     "remarks": "",
-    "interval": 9995
+    "interval": 4400,
+    "detail_interval": 170
   },
   "HUANSY-C01": {
     "device_code": "HUANSY-C01",
@@ -1245,7 +1252,8 @@
       }
     ],
     "remarks": "",
-    "interval": 9994
+    "interval": 4500,
+    "detail_interval": 180
   },
   "HALTTECH-D01": {
     "device_code": "HALTTECH-D01",
@@ -1455,7 +1463,8 @@
       }
     ],
     "remarks": "",
-    "interval": 1000
+    "interval": 4600,
+    "detail_interval": 190
   },
   "CHINASTI-E01": {
     "device_code": "CHINASTI-E01",
@@ -1470,6 +1479,7 @@
       }
     ],
     "remarks": "",
-    "interval": 9993
+    "interval": 4700,
+    "detail_interval": 200
   }
 }

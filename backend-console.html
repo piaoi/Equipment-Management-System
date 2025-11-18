@@ -8,20 +8,40 @@
     <script src="./config.js"></script>
     <style>
         body { background: #f8f9fa; }
-        .device-card { margin-bottom: 1.5rem; }
+        .device-card { 
+            margin: 1rem 0.5rem 1.5rem 0.5rem; 
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e9ecef;
+            transition: all 0.3s ease;
+        }
+        .device-card:hover {
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+            transform: translateY(-2px);
+        }
+        .device-card .card-body {
+            padding: 1.5rem;
+        }
+        .device-card .card-title {
+            color: #0d6efd;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 2px solid #e9ecef;
+        }
     </style>
 </head>
 <body>
-<div class="container-fluid p-0" style="height:100vh;overflow:hidden;">
-    <h2 class="mb-4" style="position:sticky;top:0;z-index:10;background:#f8f9fa;">设备控制台</h2>
-    <div class="d-flex align-items-center mb-2" style="gap:12px;padding:8px 12px;">
+<div class="container-fluid" style="height:100vh;overflow:hidden;padding:1rem 1.5rem;">
+    <h2 class="mb-4" style="position:sticky;top:0;z-index:10;background:#f8f9fa;padding:0.5rem 0;">设备控制台</h2>
+    <div class="d-flex align-items-center mb-3" style="gap:12px;padding:8px 12px;background:white;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,0.05);">
         <button id="save-config-btn" class="btn btn-success btn-sm">保存配置</button>
         <button id="meta-btn" class="btn btn-secondary btn-sm">基础数据维护</button>
         <button id="refresh-status-btn" class="btn btn-info btn-sm" onclick="syncExperimentStatusFromDB()">🔄 刷新状态</button>
         <span id="save-status" class="text-muted"></span>
         <span id="sync-status" class="text-muted ms-auto">自动同步: 每60秒</span>
     </div>
-    <div id="devices-area" style="height:calc(100vh - 110px);overflow-y:auto;"></div>
+    <div id="devices-area" style="height:calc(100vh - 130px);overflow-y:auto;padding-right:0.5rem;"></div>
 </div>
 <script>
 const DEVICES_JSON_URL = "devices.json";
@@ -115,6 +135,14 @@ function updateDeviceInterval(code, value) {
     document.getElementById('save-status').textContent = '未保存的修改';
 }
 
+function updateDeviceDetailInterval(code, value) {
+    value = parseInt(value) || 10;
+    if (!currentConfig[code]) currentConfig[code] = {};
+    currentConfig[code].detail_interval = value;
+    configDirty = true;
+    document.getElementById('save-status').textContent = '未保存的修改';
+}
+
 // 尝试发送到后端保存；若失败则触发下载保存
 function saveConfig() {
     // 📋 更新所有设备的完整配置信息到当前配置中
@@ -132,6 +160,15 @@ function saveConfig() {
             if (!currentConfig[code]) currentConfig[code] = {};
             currentConfig[code].interval = intervalValue;
             console.log(`✅ 保存设备 ${code} 刷新间隔: ${intervalValue}秒`);
+        }
+        
+        // 💾 保存设备详情刷新时间间隔
+        const detailIntervalElement = document.getElementById('detail-interval-input-' + code);
+        if (detailIntervalElement) {
+            const detailIntervalValue = parseInt(detailIntervalElement.value) || 10;
+            if (!currentConfig[code]) currentConfig[code] = {};
+            currentConfig[code].detail_interval = detailIntervalValue;
+            console.log(`✅ 保存设备 ${code} 详情刷新间隔: ${detailIntervalValue}秒`);
         }
         
         // 保存机型、项目和部门选择
@@ -630,8 +667,10 @@ async function renderDevices() {
         depts.forEach(d=> { deptOptions += `<option value="${d}" ${d===selectedDept?'selected':''}>${d}</option>`; });
 
         cardHtml += `<div class='mb-2'>
-            <label class='form-label'>刷新时间(秒):</label>
+            <label class='form-label'>设备状态刷新时间(秒):</label>
             <input id='interval-input-${code}' type='number' min='1' value='${interval}' class='form-control form-control-sm d-inline-block' style='width:80px;' onchange='updateDeviceInterval("${code}", this.value)'>
+            <label class='form-label ms-3'>设备详情刷新时间(秒):</label>
+            <input id='detail-interval-input-${code}' type='number' min='1' value='${dev.detail_interval || 10}' class='form-control form-control-sm d-inline-block' style='width:80px;' onchange='updateDeviceDetailInterval("${code}", this.value)'>
             <button class='btn btn-primary btn-sm ms-2' onclick='startExperiment("${code}")'>开始实验</button>
             <input id='starttime-${code}' type='datetime-local' class='form-control form-control-sm d-inline-block ms-2' style='width:220px;' onchange='onTimeChange("${code}")'>
             <button id='endbtn-${code}' class='btn btn-danger btn-sm ms-2' onclick='confirmEndExperiment("${code}")'>结束实验</button>
