@@ -2,10 +2,10 @@
 -- 实验室设备监控平台 - 数据库初始化脚本
 -- ========================================
 -- 数据库: Oracle 11g/19c
--- 服务器: 192.168.88.5:1521
--- 服务名: orcl
--- 用户名: test1
--- 密码: test1
+-- 服务器: *:1521
+-- 服务名: *
+-- 用户名: *
+-- 密码:*
 -- 创建日期: 2025-11-18
 -- ========================================
 
@@ -307,16 +307,16 @@ ORDER BY TABLE_NAME, PRIVILEGE;
 -- 
 -- Python (cx_Oracle):
 -- connection = cx_Oracle.connect(
---     user='lab_app_user',
---     password='LabApp@2025',
---     dsn=cx_Oracle.makedsn('192.168.88.5', 1521, service_name='orcl')
+--     user='******',
+--     password='*****@2025',
+--     dsn=cx_Oracle.makedsn('***', 1521, service_name='orcl')
 -- )
 -- 
 -- SQL*Plus:
--- sqlplus lab_app_user/LabApp@2025@192.168.88.5:1521/orcl
+-- sqlplus lab_app_user/LabApp@2025@***:1521/orcl
 -- 
 -- JDBC URL:
--- jdbc:oracle:thin:@192.168.88.5:1521:orcl
+-- jdbc:oracle:thin:@***1521:orcl
 -- 
 -- ========================================
 -- 权限范围说明
