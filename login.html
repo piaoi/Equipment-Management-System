@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="zh-cn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 - 设备监控系统</title>
+    <link href="./bootstrap.min.css" rel="stylesheet">
+    <script src="./config.js"></script>
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            overflow: hidden;
+        }
+        #particles-js {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            z-index: 1;
+        }
+        .login-wrapper {
+            position: relative;
+            z-index: 2;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+        .login-container {
+            width: 100%;
+            max-width: 420px;
+            padding: 20px;
+            pointer-events: auto;
+        }
+        .login-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            animation: fadeInUp 0.6s ease-out;
+        }
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .login-header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+        .login-header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1a202c;
+            margin-bottom: 8px;
+        }
+        .login-header p {
+            color: #718096;
+            font-size: 14px;
+        }
+        .form-label {
+            font-weight: 600;
+            color: #4a5568;
+            margin-bottom: 8px;
+        }
+        .form-control {
+            border-radius: 8px;
+            border: 2px solid #e2e8f0;
+            padding: 12px 16px;
+            font-size: 15px;
+            transition: all 0.3s ease;
+        }
+        .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        .btn-login {
+            width: 100%;
+            padding: 14px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            transition: all 0.3s ease;
+            margin-top: 24px;
+        }
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+        .btn-login:active {
+            transform: translateY(0);
+        }
+        .btn-login:disabled {
+            background: #cbd5e0;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .alert {
+            border-radius: 8px;
+            border: none;
+            padding: 12px 16px;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+        .alert-danger {
+            background: #fee;
+            color: #c53030;
+        }
+        .alert-success {
+            background: #f0fdf4;
+            color: #166534;
+        }
+        .password-toggle {
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: #718096;
+            user-select: none;
+        }
+        .password-toggle:hover {
+            color: #4a5568;
+        }
+        .footer-text {
+            text-align: center;
+            color: white;
+            margin-top: 24px;
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        .input-group {
+            position: relative;
+        }
+    </style>
+</head>
+<body>
+    <!-- 粒子背景容器 -->
+    <div id="particles-js"></div>
+    
+    <!-- 登录内容容器 -->
+    <div class="login-wrapper">
+        <div class="login-container">
+        <div class="login-card">
+            <div class="login-header">
+                <h1>🔐 系统登录</h1>
+                <p>设备监控控制台</p>
+            </div>
+            
+            <div id="alertBox" style="display: none;"></div>
+            
+            <form id="loginForm" onsubmit="handleLogin(event)">
+                <div class="mb-3">
+                    <label for="username" class="form-label">用户名</label>
+                    <input 
+                        type="text" 
+                        class="form-control" 
+                        id="username" 
+                        placeholder="请输入用户名"
+                        autocomplete="username"
+                        required
+                    >
+                </div>
+                
+                <div class="mb-3">
+                    <label for="password" class="form-label">密码</label>
+                    <div class="input-group">
+                        <input 
+                            type="password" 
+                            class="form-control" 
+                            id="password" 
+                            placeholder="请输入密码"
+                            autocomplete="current-password"
+                            required
+                        >
+                        <span class="password-toggle" onclick="togglePassword()">👁️</span>
+                    </div>
+                </div>
+                
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="rememberMe">
+                    <label class="form-check-label" for="rememberMe" style="color: #718096; font-size: 14px;">
+                        记住我（7天内免登录）
+                    </label>
+                </div>
+                
+                <button type="submit" class="btn btn-login" id="loginBtn">
+                    登录
+                </button>
+                
+                <div style="text-align: center; margin-top: 16px;">
+                    <a href="#" onclick="showChangePasswordForm(event)" style="color: #667eea; text-decoration: none; font-size: 14px;">
+                        修改密码
+                    </a>
+                </div>
+            </form>
+        </div>
+        
+        <p class="footer-text">
+            实验室设备监控系统 © 2025
+        </p>
+        <p class="footer-text">
+            All Powered ✨ 𝘽𝙮 𝘽𝘼𝙄𝙂𝙐𝘼𝙉𝙂𝙎𝙀𝙉
+        </p>
+        <p class="footer-text" id="runtime">
+            本站艰难地运行了 <span id="runningTime">加载中...</span>
+        </p>
+        </div>
+    </div>
+    
+    <!-- 修改密码模态框 -->
+    <div id="changePasswordModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center;">
+        <div class="login-card" style="width: 100%; max-width: 420px; margin: 20px;">
+            <div class="login-header">
+                <h1>🔑 修改密码</h1>
+                <p>请输入您的账号信息</p>
+            </div>
+            
+            <div id="changePasswordAlert" style="display: none;"></div>
+            
+            <form id="changePasswordForm" onsubmit="handleChangePassword(event)">
+                <div class="mb-3">
+                    <label for="changeUsername" class="form-label">用户名</label>
+                    <input 
+                        type="text" 
+                        class="form-control" 
+                        id="changeUsername" 
+                        placeholder="请输入用户名"
+                        required
+                    >
+                </div>
+                
+                <div class="mb-3">
+                    <label for="oldPassword" class="form-label">旧密码</label>
+                    <div class="input-group">
+                        <input 
+                            type="password" 
+                            class="form-control" 
+                            id="oldPassword" 
+                            placeholder="请输入旧密码"
+                            required
+                        >
+                        <span class="password-toggle" onclick="togglePasswordField('oldPassword', this)">👁️</span>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="newPassword" class="form-label">新密码</label>
+                    <div class="input-group">
+                        <input 
+                            type="password" 
+                            class="form-control" 
+                            id="newPassword" 
+                            placeholder="请输入新密码"
+                            required
+                        >
+                        <span class="password-toggle" onclick="togglePasswordField('newPassword', this)">👁️</span>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="confirmPassword" class="form-label">确认新密码</label>
+                    <div class="input-group">
+                        <input 
+                            type="password" 
+                            class="form-control" 
+                            id="confirmPassword" 
+                            placeholder="请再次输入新密码"
+                            required
+                        >
+                        <span class="password-toggle" onclick="togglePasswordField('confirmPassword', this)">👁️</span>
+                    </div>
+                </div>
+                
+                <div style="display: flex; gap: 10px;">
+                    <button type="submit" class="btn btn-login" id="changePasswordBtn" style="flex: 1;">
+                        确认修改
+                    </button>
+                    <button type="button" class="btn btn-login" onclick="hideChangePasswordForm()" style="flex: 1; background: #6c757d;">
+                        取消
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // 检查是否已登录
+        function checkAuth() {
+            const token = localStorage.getItem('auth_token') || sessionStorage.getItem('auth_token');
+            if (token) {
+                // 验证 token 是否有效
+                fetch(`${API_BASE_URL}/api/auth/verify`, {
+                    headers: {
+                        'Authorization': 'Bearer ' + token
+                    }
+                })
+                .then(resp => {
+                    if (resp.ok) {
+                        // token 有效，跳转到控制台
+                        window.location.href = 'backend-console.html';
+                    }
+                })
+                .catch(err => console.log('验证失败:', err));
+            }
+        }
+
+        // 页面加载时检查登录状态
+        checkAuth();
+
+        // 切换密码显示
+        function togglePassword() {
+            const passwordInput = document.getElementById('password');
+            const toggle = document.querySelector('.password-toggle');
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                toggle.textContent = '🙈';
+            } else {
+                passwordInput.type = 'password';
+                toggle.textContent = '👁️';
+            }
+        }
+
+        // 显示提示信息
+        function showAlert(message, type = 'danger') {
+            const alertBox = document.getElementById('alertBox');
+            alertBox.className = `alert alert-${type}`;
+            alertBox.textContent = message;
+            alertBox.style.display = 'block';
+            
+            if (type === 'success') {
+                setTimeout(() => {
+                    alertBox.style.display = 'none';
+                }, 2000);
+            }
+        }
+
+        // 处理登录
+        async function handleLogin(event) {
+            event.preventDefault();
+            
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const rememberMe = document.getElementById('rememberMe').checked;
+            const loginBtn = document.getElementById('loginBtn');
+            
+            if (!username || !password) {
+                showAlert('请输入用户名和密码');
+                return;
+            }
+            
+            // 禁用按钮，显示加载状态
+            loginBtn.disabled = true;
+            loginBtn.textContent = '登录中...';
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+
+                // 安全解析响应 JSON，避免在非 JSON 或空响应时报错
+                let data = null;
+                try {
+                    data = await response.json();
+                } catch (e) {
+                    data = null;
+                }
+
+                if (response.ok && data && data.token) {
+                    showAlert('登录成功！正在跳转...', 'success');
+                    
+                    // 保存 token 和用户名
+                    if (rememberMe) {
+                        localStorage.setItem('auth_token', data.token);
+                        localStorage.setItem('username', username);
+                    } else {
+                        sessionStorage.setItem('auth_token', data.token);
+                        sessionStorage.setItem('username', username);
+                    }
+                    
+                    // 获取用户角色信息
+                    fetch(`${API_BASE_URL}/api/auth/user_info`, {
+                        headers: {
+                            'Authorization': 'Bearer ' + data.token
+                        }
+                    })
+                    .then(r => r.json())
+                    .then(userInfo => {
+                        // 保存用户角色
+                        if (rememberMe) {
+                            localStorage.setItem('user_role', userInfo.role || 'user');
+                        } else {
+                            sessionStorage.setItem('user_role', userInfo.role || 'user');
+                        }
+                    })
+                    .catch(err => console.log('获取用户角色失败:', err));
+                    
+                    // 延迟跳转以显示成功消息
+                    setTimeout(() => {
+                        window.location.href = 'backend-console.html';
+                    }, 500);
+                } else {
+                    const msg = (data && data.error) ? data.error : `登录失败：${response.status} ${response.statusText}`;
+                    showAlert(msg || '登录失败，请检查用户名和密码');
+                    loginBtn.disabled = false;
+                    loginBtn.textContent = '登录';
+                }
+            } catch (error) {
+                showAlert('网络错误或服务器不可用，请稍后重试');
+                loginBtn.disabled = false;
+                loginBtn.textContent = '登录';
+                console.error('登录错误:', error);
+            }
+        }
+
+        // 回车键登录
+        document.getElementById('password').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                handleLogin(e);
+            }
+        });
+        
+        // ================== 修改密码功能 ==================
+        
+        function showChangePasswordForm(event) {
+            if (event) event.preventDefault();
+            document.getElementById('changePasswordModal').style.display = 'flex';
+            document.getElementById('changePasswordForm').reset();
+            document.getElementById('changePasswordAlert').style.display = 'none';
+        }
+        
+        function hideChangePasswordForm() {
+            document.getElementById('changePasswordModal').style.display = 'none';
+            document.getElementById('changePasswordForm').reset();
+            document.getElementById('changePasswordAlert').style.display = 'none';
+        }
+        
+        function togglePasswordField(fieldId, toggle) {
+            const passwordInput = document.getElementById(fieldId);
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                toggle.textContent = '🙈';
+            } else {
+                passwordInput.type = 'password';
+                toggle.textContent = '👁️';
+            }
+        }
+        
+        function showChangePasswordAlert(message, type = 'danger') {
+            const alertBox = document.getElementById('changePasswordAlert');
+            alertBox.className = `alert alert-${type}`;
+            alertBox.textContent = message;
+            alertBox.style.display = 'block';
+            
+            if (type === 'success') {
+                setTimeout(() => {
+                    alertBox.style.display = 'none';
+                }, 2000);
+            }
+        }
+        
+        async function handleChangePassword(event) {
+            event.preventDefault();
+            
+            const username = document.getElementById('changeUsername').value.trim();
+            const oldPassword = document.getElementById('oldPassword').value;
+            const newPassword = document.getElementById('newPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            const changeBtn = document.getElementById('changePasswordBtn');
+            
+            // 验证输入
+            if (!username || !oldPassword || !newPassword || !confirmPassword) {
+                showChangePasswordAlert('请填写所有字段');
+                return;
+            }
+            
+            // 检查是否是admin
+            if (username.toLowerCase() === 'admin') {
+                showChangePasswordAlert('超级管理员admin不允许修改密码');
+                return;
+            }
+            
+            // 验证新密码
+            if (newPassword.length < 4) {
+                showChangePasswordAlert('新密码长度至少4个字符');
+                return;
+            }
+            
+            if (newPassword !== confirmPassword) {
+                showChangePasswordAlert('两次输入的新密码不一致');
+                return;
+            }
+            
+            if (oldPassword === newPassword) {
+                showChangePasswordAlert('新密码不能与旧密码相同');
+                return;
+            }
+            
+            // 禁用按钮
+            changeBtn.disabled = true;
+            changeBtn.textContent = '修改中...';
+            
+            try {
+                // 先登录获取token
+                const loginResponse = await fetch(`${API_BASE_URL}/api/auth/login`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ username, password: oldPassword })
+                });
+                
+                if (!loginResponse.ok) {
+                    const loginData = await loginResponse.json();
+                    showChangePasswordAlert(loginData.error || '用户名或旧密码错误');
+                    changeBtn.disabled = false;
+                    changeBtn.textContent = '确认修改';
+                    return;
+                }
+                
+                const loginData = await loginResponse.json();
+                const token = loginData.token;
+                
+                // 调用修改密码API
+                const changeResponse = await fetch(`${API_BASE_URL}/api/auth/change_password`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify({
+                        old_password: oldPassword,
+                        new_password: newPassword
+                    })
+                });
+                
+                const changeData = await changeResponse.json();
+                
+                if (changeResponse.ok) {
+                    showChangePasswordAlert('密码修改成功！请使用新密码登录', 'success');
+                    
+                    // 2秒后关闭模态框并清空登录表单
+                    setTimeout(() => {
+                        hideChangePasswordForm();
+                        document.getElementById('loginForm').reset();
+                        document.getElementById('username').value = username;
+                        showAlert('密码已修改，请使用新密码登录', 'success');
+                    }, 2000);
+                } else {
+                    showChangePasswordAlert(changeData.error || '修改密码失败');
+                    changeBtn.disabled = false;
+                    changeBtn.textContent = '确认修改';
+                }
+            } catch (error) {
+                showChangePasswordAlert('网络错误，请稍后重试');
+                changeBtn.disabled = false;
+                changeBtn.textContent = '确认修改';
+                console.error('修改密码错误:', error);
+            }
+        }
+        
+        // ESC键关闭模态框
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                hideChangePasswordForm();
+            }
+        });
+        
+        // 点击模态框背景关闭
+        document.getElementById('changePasswordModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                hideChangePasswordForm();
+            }
+        });
+        
+        // ================== 网站运行时间 ==================
+        
+        function updateRuntime() {
+            // 设置建站时间 (2025年1月1日)
+            const startDate = new Date('2025-11-20 00:00:00');
+            const now = new Date();
+            
+            // 计算时间差（毫秒）
+            const diff = now - startDate;
+            
+            // 转换为各个时间单位
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+            
+            // 更新显示
+            const runningTimeElement = document.getElementById('runningTime');
+            if (runningTimeElement) {
+                runningTimeElement.textContent = `${days} 天 ${hours} 小时 ${minutes} 分钟 ${seconds} 秒···`;
+            }
+        }
+        
+        // 页面加载时立即更新一次
+        updateRuntime();
+        
+        // 每秒更新一次
+        setInterval(updateRuntime, 1000);
+    </script>
+    
+    <!-- 粒子动画脚本 -->
+    <script src='./particles.min.js'></script>
+    <script>
+        // 粒子配置
+        particlesJS("particles-js", {
+            "particles": {
+                "number": {
+                    "value": 80,
+                    "density": {
+                        "enable": true,
+                        "value_area": 800
+                    }
+                },
+                "color": {
+                    "value": "#ffffff"
+                },
+                "shape": {
+                    "type": "circle",
+                    "stroke": {
+                        "width": 0,
+                        "color": "#000000"
+                    }
+                },
+                "opacity": {
+                    "value": 0.5,
+                    "random": false,
+                    "anim": {
+                        "enable": false,
+                        "speed": 1,
+                        "opacity_min": 0.1,
+                        "sync": false
+                    }
+                },
+                "size": {
+                    "value": 3,
+                    "random": true,
+                    "anim": {
+                        "enable": true,
+                        "speed": 20,
+                        "size_min": 0.5,
+                        "sync": false
+                    }
+                },
+                "line_linked": {
+                    "enable": true,
+                    "distance": 150,
+                    "color": "#ffffff",
+                    "opacity": 0.4,
+                    "width": 1
+                },
+                "move": {
+                    "enable": true,
+                    "speed": 2,
+                    "direction": "none",
+                    "random": false,
+                    "straight": false,
+                    "out_mode": "out",
+                    "bounce": false,
+                    "attract": {
+                        "enable": false,
+                        "rotateX": 600,
+                        "rotateY": 1200
+                    }
+                }
+            },
+            "interactivity": {
+                "detect_on": "canvas",
+                "events": {
+                    "onhover": {
+                        "enable": true,
+                        "mode": "grab"
+                    },
+                    "onclick": {
+                        "enable": true,
+                        "mode": "push"
+                    },
+                    "resize": true
+                },
+                "modes": {
+                    "grab": {
+                        "distance": 140,
+                        "line_linked": {
+                            "opacity": 1
+                        }
+                    },
+                    "bubble": {
+                        "distance": 400,
+                        "size": 40,
+                        "duration": 2,
+                        "opacity": 8,
+                        "speed": 3
+                    },
+                    "repulse": {
+                        "distance": 200,
+                        "duration": 0.4
+                    },
+                    "push": {
+                        "particles_nb": 4
+                    },
+                    "remove": {
+                        "particles_nb": 2
+                    }
+                }
+            },
+            "retina_detect": true
+        });
+    </script>
+</body>
+</html>
