@@ -250,7 +250,7 @@ COMMIT;
 -- 1. 创建应用专用账号
 -- 用户名: *
 -- 密码: *****@* (生产环境请修改为更复杂的密码)
-CREATE USER lab_app_user IDENTIFIED BY "*******@***"
+CREATE USER ****** IDENTIFIED BY "*******@***"
     DEFAULT TABLESPACE USERS
     TEMPORARY TABLESPACE TEMP
     QUOTA UNLIMITED ON USERS;
@@ -283,9 +283,9 @@ SELECT '========================================' AS 提示 FROM DUAL
 UNION ALL
 SELECT '应用专用账号创建完成！' FROM DUAL
 UNION ALL
-SELECT '用户名: lab_app_user' FROM DUAL
+SELECT '用户名: *****' FROM DUAL
 UNION ALL
-SELECT '密码: LabApp@2025 (请修改)' FROM DUAL
+SELECT '密码: *******p@***** (请修改)' FROM DUAL
 UNION ALL
 SELECT '权限: SELECT, INSERT, UPDATE, DELETE' FROM DUAL
 UNION ALL
