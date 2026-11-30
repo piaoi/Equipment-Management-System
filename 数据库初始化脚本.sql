@@ -248,9 +248,9 @@ COMMIT;
 -- 如果当前用户无权限，请切换到管理员账号执行
 
 -- 1. 创建应用专用账号
--- 用户名: lab_app_user
--- 密码: LabApp@2025 (生产环境请修改为更复杂的密码)
-CREATE USER lab_app_user IDENTIFIED BY "LabApp@2025"
+-- 用户名: *
+-- 密码: *****@* (生产环境请修改为更复杂的密码)
+CREATE USER lab_app_user IDENTIFIED BY "*******@***"
     DEFAULT TABLESPACE USERS
     TEMPORARY TABLESPACE TEMP
     QUOTA UNLIMITED ON USERS;
