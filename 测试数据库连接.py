@@ -9,11 +9,11 @@ import cx_Oracle
 
 # 数据库配置
 DB_CONFIG = {
-    'host': '192.168.88.12',
+    'host': '192.168.****',
     'port': 1521,
     'service_name': 'orcl',
-    'user': 'lab_app_user',
-    'password': 'LabApp@2025'
+    'user': '*******user',
+    'password': '******@2025'
 }
 
 print("=" * 60)
