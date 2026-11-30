@@ -46,11 +46,11 @@ pip install -r requirements.txt
 1. 修改 `设备监控-v8-AI.py` 第 29-35 行数据库配置：
 ```python
 DB_CONFIG = {
-    'host': '192.168.88.5',      # 数据库IP
-    'port': 1521,                 # 端口
+    'host': '192.168. . ',      # 数据库IP
+    'port':  ,                 # 端口
     'service_name': 'orcl',       # 服务名
-    'user': 'test1',              # 用户名
-    'password': 'test1'           # 密码
+    'user': '   ',              # 用户名
+    'password': ' '           # 密码
 }
 ```
 
