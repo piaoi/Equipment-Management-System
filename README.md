@@ -523,7 +523,7 @@ app.run(host="0.0.0.0", port=8080, debug=False)
 # 测试数据库连接.py
 import cx_Oracle
 try:
-    dsn = cx_Oracle.makedsn('192.168.88.5', 1521, service_name='orcl')
+    dsn = cx_Oracle.makedsn('192.168.----', 152111, service_name='orcl')
     conn = cx_Oracle.connect(user='test1', password='test1', dsn=dsn)
     print("✅ 数据库连接成功")
     cursor = conn.cursor()
