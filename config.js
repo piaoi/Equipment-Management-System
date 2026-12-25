@@ -27,6 +27,6 @@ function getApiBaseUrl() {
 const API_BASE_URL = getApiBaseUrl();
 
 // 也可以手动指定（取消下面的注释并修改IP）
-// const API_BASE_URL = 'http://192.168.20.9:5000';
+// const API_BASE_URL = 'http://192.168.---:5000';
 
 console.log('API基础URL:', API_BASE_URL);
